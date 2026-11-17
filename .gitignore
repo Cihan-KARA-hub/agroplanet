@@ -9,3 +9,7 @@ venv/
 # Editör
 .idea/
 .vscode/
+
+# Eski sürümler ve geçici dosyalar
+_eski_surum_*/
+_gecici/
