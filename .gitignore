@@ -1,0 +1,11 @@
+# Build / bağımlılık çıktıları
+node_modules/
+target/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Editör
+.idea/
+.vscode/

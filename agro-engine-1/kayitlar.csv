@@ -1,0 +1,6 @@
+tarla,yil,urun,ekim_tarihi,hasat_tarihi,verim_kg_da,normal_verim_kg_da,sulama_yontemi,sulama_tarihleri_mm,olaylar,ilaclama,notlar
+bugday,2026,bugday,2025-10-25,2026-07-05,600,1000,salma,,dolu 2026-05-?? ; bitki sayısı az ; hastalık belirsiz (fark edilmemiş olabilir) ; hububat sülüğü,sülüğe karşı insektisit (tarih ?),
+tarla2,2026,bugday?,,,,,,,dolu 2026-06-03,,
+aycicegi,2026,aycicegi,2026-04-04,2026-08-15,300,400,salma,2026-07-01:150; 2026-07-30:150,,,
+bugday2,2026,bugday,~2025-10-25 (bugday ile benzer),~2026-06-27 (haziran son hafta),~600 (bugday ile benzer),,,,"dolu yok ; mayıs sonu-haziran başı yağmur (Open-Meteo kaçırdı, radar gördü) ; makine geçişi şeritleri (gübre/ekim düzensizliği) ; eylül başı sürüm (yaklaşık)",,kontrol tarlası ; ilk buğdaydan ~1 hafta erken olgunlaştı
+sogan,2026,sogan,,,,,yagmurlama,haftada bir (yaz boyu),,,

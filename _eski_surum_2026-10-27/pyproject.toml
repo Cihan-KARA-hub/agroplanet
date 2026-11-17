@@ -1,0 +1,16 @@
+[project]
+name = "agro-engine"
+version = "0.1.0"
+description = "FAO-56 tabanlı tarla sulama motoru"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+satellite = ["pystac-client", "odc-stac", "rasterio", "pyproj", "shapely", "pandas", "matplotlib"]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["agro_engine"]

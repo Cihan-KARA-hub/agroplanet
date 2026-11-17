@@ -1,0 +1,80 @@
+### agro-web API örnekleri (IntelliJ HTTP Client: satır başındaki ▶ ile çalıştır)
+# Kimlik doğrulama henüz yok: kullanıcı X-User-Id başlığıyla seçiliyor (yalnızca geliştirme).
+# Ortam değişkenleri: http-client.env.json (dev)
+
+### Kullanıcı oluştur
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+
+{ "email": "ornek@example.com", "fullName": "Örnek Çiftçi", "phone": "+90 555 000 00 00" }
+
+### Ben
+GET {{baseUrl}}/api/users/me
+X-User-Id: {{userId}}
+
+### Tarlalar (arşivlenmişler hariç)
+GET {{baseUrl}}/api/fields
+X-User-Id: {{userId}}
+
+### Tarla ekle: sınır GeoJSON Polygon ya da MultiPolygon, [boylam, enlem]
+POST {{baseUrl}}/api/fields
+X-User-Id: {{userId}}
+Content-Type: application/json
+
+{
+  "name": "Deneme",
+  "geometry": { "type": "Polygon", "coordinates": [[[35.4819, 40.7650], [35.4834, 40.7635], [35.4827, 40.7629], [35.4812, 40.7638], [35.4819, 40.7650]]] },
+  "soilTexture": "tin",
+  "irrigationMethod": "damla"
+}
+
+### Tarlayı güncelle (kısmi: yalnızca gönderilen alanlar değişir)
+PATCH {{baseUrl}}/api/fields/1
+X-User-Id: {{userId}}
+Content-Type: application/json
+
+{ "soilTexture": "kumlu_tin" }
+
+### Tarlayı arşivle
+DELETE {{baseUrl}}/api/fields/1
+X-User-Id: {{userId}}
+
+### Tarlanın sezonları
+GET {{baseUrl}}/api/fields/1/seasons
+X-User-Id: {{userId}}
+
+### Sezon aç
+POST {{baseUrl}}/api/fields/1/seasons
+X-User-Id: {{userId}}
+Content-Type: application/json
+
+{ "crop": "aycicegi", "plantingDate": "2027-04-05", "normalYieldKgDa": 400 }
+
+### Sezonu güncelle (tam: ürün dışındaki bütün alanlar)
+PUT {{baseUrl}}/api/seasons/1
+X-User-Id: {{userId}}
+Content-Type: application/json
+
+{ "plantingDate": "2027-04-05", "harvestDate": "2027-08-20", "normalYieldKgDa": 400, "actualYieldKgDa": 350 }
+
+### Sulama ekle (tarlaya verilen brüt su)
+POST {{baseUrl}}/api/seasons/1/irrigations
+X-User-Id: {{userId}}
+Content-Type: application/json
+
+{ "day": "2027-07-01", "grossMm": 150 }
+
+### Sezonun sulamaları
+GET {{baseUrl}}/api/seasons/1/irrigations
+X-User-Id: {{userId}}
+
+### Saha olayı ekle (sezon verilmezse o günü kapsayan sezona bağlanır)
+POST {{baseUrl}}/api/fields/1/events
+X-User-Id: {{userId}}
+Content-Type: application/json
+
+{ "kind": "dolu", "day": "2027-06-03", "severity": 3, "note": "tarlanın doğu yarısı" }
+
+### Olaylar (tarih aralığı isteğe bağlı)
+GET {{baseUrl}}/api/fields/1/events?from=2027-01-01&to=2027-12-31
+X-User-Id: {{userId}}

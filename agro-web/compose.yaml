@@ -1,0 +1,32 @@
+# Geliştirme veritabanı: PostgreSQL 16 + PostGIS 3.4
+#
+#   docker compose up -d        başlat
+#   docker compose down         durdur (veri korunur)
+#   docker compose down -v      durdur ve veriyi sil (bootstrap baştan çalışır)
+#
+# İlk açılışta docker/initdb altındaki betikler sırayla çalışır: eklentiler, roller,
+# şemalar ve yetkiler. Tabloları Spring açılışında Flyway oluşturur.
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    container_name: agro-db
+    environment:
+      POSTGRES_DB: agro
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres_dev}
+      AGRO_OWNER_PASSWORD: ${AGRO_OWNER_PASSWORD:-agro_owner_dev}
+      AGRO_APP_PASSWORD: ${AGRO_APP_PASSWORD:-agro_app_dev}
+      AGRO_ENGINE_PASSWORD: ${AGRO_ENGINE_PASSWORD:-agro_engine_dev}
+    ports:
+      - "5432:5432"
+    volumes:
+      - agro-db-data:/var/lib/postgresql/data
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d agro"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  agro-db-data:

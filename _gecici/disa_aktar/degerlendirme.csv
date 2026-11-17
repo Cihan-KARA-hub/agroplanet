@@ -1,0 +1,78 @@
+season_id,day,canopy,water,confidence,skipped,details
+7,2025-12-03,,,,az_yaprak,{}
+7,2025-12-30,,,,az_yaprak,{}
+7,2026-01-07,,,,az_yaprak,{}
+7,2026-02-21,,,,,"{""su"": ""referans_yetersiz"", ""ks_stres"": false}"
+7,2026-03-10,,,,,"{""su"": ""referans_yetersiz"", ""ks_stres"": false}"
+7,2026-03-13,normal,,,,"{""su"": ""referans_yetersiz"", ""ks_stres"": false, ""cab_change"": -0.015, ""lai_change"": 0.26}"
+7,2026-03-28,normal,,,,"{""su"": ""referans_yetersiz"", ""ks_stres"": false, ""cab_change"": 0.152, ""lai_change"": 0.398}"
+7,2026-04-07,normal,normal,orta,,"{""ndmi_z"": 1.45, ""cw_anom"": 0.294, ""ks_stres"": false, ""uydu_kuru"": false, ""cab_change"": 0.254, ""lai_change"": 0.782}"
+7,2026-04-27,normal,normal,orta,,"{""ndmi_z"": 0.38, ""cw_anom"": 0.363, ""ks_stres"": false, ""uydu_kuru"": false, ""cab_change"": 0.424, ""lai_change"": 0.788}"
+7,2026-05-07,normal,normal,orta,,"{""ndmi_z"": 2.16, ""cw_anom"": 0.378, ""ks_stres"": false, ""uydu_kuru"": false, ""cab_change"": 0.234, ""lai_change"": 0.507}"
+7,2026-05-17,normal,normal,orta,,"{""ndmi_z"": 2.71, ""cw_anom"": 0.41, ""ks_stres"": false, ""uydu_kuru"": false, ""cab_change"": 0.006, ""lai_change"": 0.28}"
+7,2026-05-27,normal,normal,orta,,"{""ndmi_z"": 0.5, ""cw_anom"": 0.136, ""ks_stres"": false, ""uydu_kuru"": false, ""cab_change"": -0.041, ""lai_change"": 0.09}"
+7,2026-06-06,sararma,normal,orta,,"{""ndmi_z"": 0.21, ""cw_anom"": -0.01, ""ks_stres"": false, ""uydu_kuru"": false, ""cab_change"": -0.172, ""lai_change"": -0.182}"
+7,2026-06-08,normal,normal,orta,,"{""ndmi_z"": 0.04, ""cw_anom"": -0.01, ""ks_stres"": false, ""uydu_kuru"": false, ""cab_change"": -0.1, ""lai_change"": -0.185}"
+7,2026-06-11,normal,normal,orta,,"{""ndmi_z"": 1.01, ""cw_anom"": -0.118, ""ks_stres"": false, ""uydu_kuru"": false, ""cab_change"": -0.131, ""lai_change"": -0.05}"
+7,2026-06-16,yaprak_kaybi,normal,yuksek,,"{""ndmi_z"": 5.21, ""cw_anom"": 0.155, ""ks_stres"": false, ""uydu_kuru"": false, ""cab_change"": -0.322, ""lai_change"": -0.501}"
+7,2026-06-18,yaprak_kaybi,model_kuru,orta,,"{""ndmi_z"": 5.34, ""cw_anom"": 0.207, ""ks_stres"": true, ""uydu_kuru"": false, ""cab_change"": -0.361, ""lai_change"": -0.574}"
+7,2026-06-26,,,,sararma_sonrasi,{}
+7,2026-07-01,,,,sararma_sonrasi,{}
+7,2026-07-08,,,,sararma_sonrasi,{}
+8,2025-12-03,,,,az_yaprak,{}
+8,2025-12-30,,,,az_yaprak,{}
+8,2026-02-21,,,,az_yaprak,{}
+8,2026-03-10,,,,az_yaprak,{}
+8,2026-03-13,,,,az_yaprak,{}
+8,2026-03-28,,,,az_yaprak,{}
+8,2026-04-07,,,,az_yaprak,{}
+8,2026-04-27,,,,az_yaprak,{}
+8,2026-05-07,,,,az_yaprak,{}
+8,2026-05-17,,,,,"{""su"": ""referans_yetersiz"", ""ks_stres"": false}"
+8,2026-05-27,,,,,"{""su"": ""referans_yetersiz"", ""ks_stres"": false}"
+8,2026-06-06,normal,,,,"{""su"": ""referans_yetersiz"", ""ks_stres"": true, ""cab_change"": 0.208, ""lai_change"": 0.804}"
+8,2026-06-08,normal,,,,"{""su"": ""referans_yetersiz"", ""ks_stres"": true, ""cab_change"": 0.409, ""lai_change"": 0.656}"
+8,2026-06-11,normal,,,,"{""su"": ""referans_yetersiz"", ""ks_stres"": true, ""cab_change"": 0.161, ""lai_change"": 0.083}"
+8,2026-06-16,normal,,,,"{""su"": ""referans_yetersiz"", ""ks_stres"": true, ""cab_change"": -0.069, ""lai_change"": 0.228}"
+8,2026-06-21,normal,,,,"{""su"": ""referans_yetersiz"", ""ks_stres"": true, ""cab_change"": 0.026, ""lai_change"": 0.584}"
+8,2026-06-26,normal,,,,"{""su"": ""referans_yetersiz"", ""ks_stres"": true, ""cab_change"": -0.06, ""lai_change"": 0.146}"
+8,2026-06-28,normal,,,,"{""su"": ""referans_yetersiz"", ""ks_stres"": true, ""cab_change"": 0.059, ""lai_change"": 0.145}"
+8,2026-07-01,normal,,,,"{""su"": ""referans_yetersiz"", ""ks_stres"": true, ""cab_change"": -0.011, ""lai_change"": -0.195}"
+8,2026-07-08,normal,,,,"{""su"": ""referans_yetersiz"", ""ks_stres"": true, ""cab_change"": -0.105, ""lai_change"": -0.07}"
+8,2026-07-16,sararma,,,,"{""su"": ""referans_yetersiz"", ""ks_stres"": true, ""cab_change"": -0.285, ""lai_change"": -0.191}"
+8,2026-07-21,normal,,,,"{""su"": ""referans_yetersiz"", ""ks_stres"": true, ""cab_change"": -0.131, ""lai_change"": -0.192}"
+8,2026-07-28,yaprak_kaybi,,,,"{""su"": ""referans_yetersiz"", ""ks_stres"": true, ""cab_change"": -0.135, ""lai_change"": -0.226}"
+8,2026-08-05,yaprak_kaybi,,,,"{""su"": ""referans_yetersiz"", ""ks_stres"": true, ""cab_change"": -0.122, ""lai_change"": -0.545}"
+8,2026-08-07,yaprak_kaybi,,,,"{""su"": ""referans_yetersiz"", ""ks_stres"": true, ""cab_change"": -0.215, ""lai_change"": -0.6}"
+8,2026-08-20,,,,sararma_sonrasi,{}
+8,2026-08-25,,,,sararma_sonrasi,{}
+8,2026-08-27,,,,sararma_sonrasi,{}
+8,2026-09-06,,,,sararma_sonrasi,{}
+8,2026-09-09,,,,sararma_sonrasi,{}
+8,2026-10-04,,,,sararma_sonrasi,{}
+8,2026-10-09,,,,sararma_sonrasi,{}
+8,2026-10-19,,,,sararma_sonrasi,{}
+8,2026-10-26,,,,sararma_sonrasi,{}
+9,2025-12-30,,,,az_yaprak,{}
+9,2026-02-01,,,,az_yaprak,{}
+9,2026-02-21,,,,az_yaprak,{}
+9,2026-03-10,,,,az_yaprak,{}
+9,2026-03-13,,,,az_yaprak,{}
+9,2026-03-28,,,,,"{""su"": ""referans_yetersiz"", ""ks_stres"": false}"
+9,2026-04-07,,,,,"{""su"": ""referans_yetersiz"", ""ks_stres"": false}"
+9,2026-04-12,normal,,,,"{""su"": ""referans_yetersiz"", ""ks_stres"": false, ""cab_change"": 0.145, ""lai_change"": 0.235}"
+9,2026-04-27,normal,,,,"{""su"": ""referans_yetersiz"", ""ks_stres"": false, ""cab_change"": 0.164, ""lai_change"": 0.667}"
+9,2026-05-07,normal,normal,orta,,"{""ndmi_z"": 0.12, ""cw_anom"": 0.183, ""ks_stres"": false, ""uydu_kuru"": false, ""cab_change"": 0.066, ""lai_change"": 0.611}"
+9,2026-05-17,normal,normal,orta,,"{""ndmi_z"": -0.22, ""cw_anom"": 0.165, ""ks_stres"": false, ""uydu_kuru"": false, ""cab_change"": -0.022, ""lai_change"": -0.019}"
+9,2026-05-27,yaprak_kaybi,normal,orta,,"{""ndmi_z"": -0.59, ""cw_anom"": 0.029, ""ks_stres"": false, ""uydu_kuru"": false, ""cab_change"": -0.09, ""lai_change"": -0.201}"
+9,2026-06-01,normal,normal,yuksek,,"{""ndmi_z"": 0.41, ""cw_anom"": -0.108, ""ks_stres"": false, ""uydu_kuru"": false, ""cab_change"": -0.069, ""lai_change"": 0.074}"
+9,2026-06-06,yaprak_kaybi,normal,yuksek,,"{""ndmi_z"": -0.68, ""cw_anom"": 0.003, ""ks_stres"": false, ""uydu_kuru"": false, ""cab_change"": -0.131, ""lai_change"": -0.344}"
+9,2026-06-08,yaprak_kaybi,model_kuru,orta,,"{""ndmi_z"": -0.73, ""cw_anom"": -0.022, ""ks_stres"": true, ""uydu_kuru"": false, ""cab_change"": -0.075, ""lai_change"": -0.209}"
+9,2026-06-11,normal,model_kuru,orta,,"{""ndmi_z"": -0.67, ""cw_anom"": -0.175, ""ks_stres"": true, ""uydu_kuru"": false, ""cab_change"": 0.013, ""lai_change"": 0.034}"
+9,2026-06-16,yaprak_kaybi,model_kuru,orta,,"{""ndmi_z"": -0.82, ""cw_anom"": -0.076, ""ks_stres"": true, ""uydu_kuru"": false, ""cab_change"": -0.232, ""lai_change"": -0.234}"
+9,2026-06-18,yaprak_kaybi,model_kuru,orta,,"{""ndmi_z"": -0.09, ""cw_anom"": -0.094, ""ks_stres"": true, ""uydu_kuru"": false, ""cab_change"": -0.241, ""lai_change"": -0.255}"
+9,2026-06-21,yaprak_kaybi,model_kuru,orta,,"{""ndmi_z"": 0.8, ""cw_anom"": -0.128, ""ks_stres"": true, ""uydu_kuru"": false, ""cab_change"": 0.211, ""lai_change"": -0.275}"
+9,2026-06-26,,,,sararma_sonrasi,{}
+9,2026-07-01,,,,sararma_sonrasi,{}
+9,2026-07-08,,,,sararma_sonrasi,{}
+9,2026-07-16,,,,sararma_sonrasi,{}

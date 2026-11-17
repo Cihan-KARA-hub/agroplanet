@@ -1,0 +1,42 @@
+spring:
+  application:
+    name: agro-web
+
+  # Doğrulama mesajları Türkçe (istekteki Accept-Language'dan bağımsız)
+  web:
+    locale: tr
+    locale-resolver: fixed
+
+  # Uygulama agro_app rolüyle bağlanır: app şemasına yazar, engine şemasını yalnızca okur.
+  datasource:
+    url: ${AGRO_DB_URL:jdbc:postgresql://localhost:5432/agro}
+    username: agro_app
+    password: ${AGRO_APP_PASSWORD:agro_app_dev}
+
+  # Migration'ları tablo sahibi agro_owner çalıştırır (db/bootstrap.sql'deki varsayılan
+  # yetkiler sayesinde yeni tablolar otomatik olarak agro_app ve agro_engine'e açılır).
+  flyway:
+    url: ${AGRO_DB_URL:jdbc:postgresql://localhost:5432/agro}
+    user: agro_owner
+    password: ${AGRO_OWNER_PASSWORD:agro_owner_dev}
+    locations: classpath:db/migration
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # şemayı yalnızca Flyway değiştirir; Hibernate yalnızca kontrol eder
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+agro:
+  assets:
+    # Worker'ın görselleri yazdığı klasör; agro-engine'de AGRO_ASSET_DIR ile aynı olmalı
+    dir: ${AGRO_ASSET_DIR:${user.home}/agro-data/assets}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

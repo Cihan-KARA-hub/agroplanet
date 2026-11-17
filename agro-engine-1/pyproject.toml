@@ -1,0 +1,20 @@
+[project]
+name = "agro-engine"
+version = "0.2.0"
+description = "Tarla bazında sulama, Sentinel-2 / Sentinel-1 ve hastalık riski analizi"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+uydu = ["numpy", "pystac-client", "odc-stac", "rasterio", "pyproj", "shapely", "matplotlib", "pillow"]
+radar = ["agro-engine[uydu]", "planetary-computer"]
+
+[project.scripts]
+agro = "agro_engine.cli:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["agro_engine*"]

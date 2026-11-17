@@ -1,0 +1,23 @@
+# Uydu ve radar önbellekleri (yeniden indirilebilir, büyük)
+.uydu_onbellek/
+.radar_onbellek/
+
+# Analiz çıktıları
+ciktilar/
+backtest.csv
+*_seri.csv
+*_seri.png
+*_radar.csv
+*_radar.png
+*_goruntuler/
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+venv/
+
+# Editör
+.idea/
+.vscode/

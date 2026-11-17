@@ -1,0 +1,6 @@
+# Satır sonları her yerde LF: dosyalar hem Windows hem Linux (sunucu) tarafında düzenleniyor
+* text=auto eol=lf
+*.png binary
+*.gif binary
+*.tif binary
+*.npz binary
