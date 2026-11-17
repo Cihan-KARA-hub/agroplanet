@@ -1,13 +1,13 @@
-"""py -m agro_engine sulama: geçmiş sezonu yeniden oynatır.
+"""py -m agro_engine sulama: replays a past season.
 
-Örnek (2026 ayçiçeği):
+Example (2026 sunflower):
     py -m agro_engine sulama --lat 40.761196 --lon 35.478364 --crop aycicegi \\
         --planting 2026-04-04 --end 2026-08-15 --soil kumlu_tin --method salma \\
         --irrigations sulamalar.csv --normal-yield 400
 
-Kışlık buğday / arpa için ekim tarihi sonbahardadır, ör. --planting 2025-10-25.
-sulamalar.csv:  tarih,mm   (ör. 2026-06-12,40) — tarlaya verilen brüt su.
-Çevrimdışı çalıştırmak için --weather-csv (tarih,et0,yagis) verilebilir.
+For winter wheat / barley the planting date is in autumn, e.g. --planting 2025-10-25.
+sulamalar.csv:  tarih,mm   (e.g. 2026-06-12,40) — gross water applied to the field.
+To run offline, --weather-csv (tarih,et0,yagis) can be given.
 """
 from __future__ import annotations
 
@@ -57,7 +57,7 @@ def load_weather(args):
     if args.weather_csv:
         return fileio.load_weather_csv(args.weather_csv)
     from ..weather.openmeteo import fetch_history
-    # tahmin penceresi sezon sonunu da görebilsin diye birkaç gün fazla çek
+    # pull a few extra days so that the forecast window can also see the end of the season
     end = args.end + timedelta(days=HORIZON_DAYS)
     return [(w.day, w.et0, w.precip, w.u2, w.rh_min)
             for w in fetch_history(args.lat, args.lon, args.planting, end)]
@@ -91,7 +91,7 @@ def run(args):
     if args.stages:
         crop = crop.with_stages(*args.stages)
     elif args.end is not None:
-        crop = crop.fitted_to((args.end - args.planting).days + 1)  # worker ile aynı kural
+        crop = crop.fitted_to((args.end - args.planting).days + 1)  # same rule as the worker
     if args.end is None:
         args.end = args.planting + timedelta(days=crop.season_length - 1)
     if not args.weather_csv and (args.lat is None or args.lon is None):

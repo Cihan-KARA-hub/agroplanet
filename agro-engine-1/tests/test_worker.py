@@ -1,4 +1,4 @@
-"""Worker: sezon pencereleri ve pipeline akışı (veritabanı ve ağ olmadan, sahte depo ve kaynaklarla)."""
+"""Worker: season windows and pipeline flow (without a database or network, with a fake store and sources)."""
 import unittest
 from datetime import date, timedelta
 
@@ -15,7 +15,7 @@ except ImportError:  # pragma: no cover
 
 
 class FakeRepo:
-    """EngineRepository'nin pipeline'ın kullandığı yüzü; yazılanları bellekte tutar."""
+    """The face of EngineRepository that the pipeline uses; keeps what is written in memory."""
 
     def __init__(self):
         self.weather, self.forecast, self.wb, self.recs, self.summaries = {}, {}, {}, {}, {}
@@ -59,7 +59,7 @@ class FakeRepo:
 
 
 class DryWeather:
-    """Yağışsız, sıcak bir yaz: sulama gerekmeli."""
+    """A hot summer without rain: irrigation should be needed."""
 
     def weather(self, lat, lon, start, end, today):
         days = [start + timedelta(days=i) for i in range((min(end, today - timedelta(days=1)) - start).days + 1)]
@@ -87,11 +87,11 @@ def season(**kw):
 class TestModel(unittest.TestCase):
     def test_season_end_and_window(self):
         s = season()
-        self.assertEqual(s.end, date(2026, 4, 4) + timedelta(days=129))   # ayçiçeği 130 gün
+        self.assertEqual(s.end, date(2026, 4, 4) + timedelta(days=129))   # sunflower 130 days
         self.assertTrue(s.is_open)
         w0, w1 = s.window(today=date(2026, 6, 1))
         self.assertEqual(w0, date(2026, 3, 5))
-        self.assertEqual(w1, date(2026, 6, 1))        # bugünden ileri gitmez
+        self.assertEqual(w1, date(2026, 6, 1))        # does not go beyond today
         closed = season(harvest=date(2026, 8, 15))
         self.assertEqual(closed.end, date(2026, 8, 15))
         self.assertFalse(closed.covers(date(2026, 8, 16)))
@@ -130,7 +130,7 @@ class TestPipeline(unittest.TestCase):
         self.assertEqual(res.steps["hava"], "ok")
         self.assertEqual(res.steps["uydu"], "hata")
         self.assertEqual(res.steps["radar"], "hata")
-        self.assertEqual(res.steps["sezon 1"], "ok")      # uydu yoksa tablo Kc ile devam
+        self.assertEqual(res.steps["sezon 1"], "ok")      # if there is no satellite, continue with the table Kc
         self.assertEqual(res.status, "partial")
         self.assertEqual(self.repo.rollbacks, 2)
 
@@ -140,9 +140,9 @@ class TestPipeline(unittest.TestCase):
         self.assertEqual(hist[0].day, date(2026, 4, 4))
         self.assertEqual(hist[-1].day, self.today - timedelta(days=1))
         july1 = next(h for h in hist if h.day == date(2026, 7, 1))
-        self.assertAlmostEqual(july1.irrigation, 150 * 0.60)          # salma randımanı
+        self.assertAlmostEqual(july1.irrigation, 150 * 0.60)          # surface irrigation efficiency
         rec = self.repo.recs[(1, self.today)]
-        self.assertEqual(rec.action, "sula")                            # kurak yaz: sulama zamanı
+        self.assertEqual(rec.action, "sula")                            # dry summer: time to irrigate
         self.assertIn(rec.reason, ("stres", "yaklasan_stres"))
         self.assertIn("yield_ratio", self.repo.summaries[1])
 

@@ -3,8 +3,8 @@ package com.agro.web.common.enums;
 import java.util.Arrays;
 
 /**
- * Veritabanında ve JSON'da sabit bir kodla temsil edilen enum.
- * Kodlar veritabanındaki CHECK kısıtlarıyla birebir aynıdır (ör. {@code "kumlu_tin"}).
+ * An enum represented by a fixed code in the database and in JSON.
+ * The codes are exactly the same as the CHECK constraints in the database (e.g. {@code "kumlu_tin"}).
  */
 public interface CodedEnum {
 

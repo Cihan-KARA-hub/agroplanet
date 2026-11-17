@@ -29,7 +29,7 @@ class UserController {
         this.currentUser = currentUser;
     }
 
-    /** Kayıt. Kimlik doğrulama eklenince kayıt akışının parçası olacak. */
+    /** Registration. When authentication is added it will become part of the registration flow. */
     @PostMapping
     ResponseEntity<UserResponse> create(@Valid @RequestBody CreateUserRequest req) {
         UserResponse u = service.create(req);

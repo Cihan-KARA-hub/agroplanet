@@ -30,8 +30,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
- * Sezon analizi ucu: worker'ın yazacağı satırlar agro_engine rolüyle (gerçek yetkilerle) eklenir.
- * Worker ayrı bir bağlantı olduğu için test işlemi geri alınamaz; veriler sonunda silinir.
+ * Season analysis endpoint: the rows the worker will write are inserted with the agro_engine role (with real privileges).
+ * Since the worker is a separate connection the test transaction cannot be rolled back; the data is deleted at the end.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -110,7 +110,7 @@ class AnalysisApiTests {
         engine.update("""
                 INSERT INTO engine.optical_obs(field_id, day, valid_frac, ndvi, ndre, hazy, engine_version)
                 VALUES (?, '2026-05-07', 1, 0.94, 0.76, false, 't'), (?, '2026-05-12', 1, NULL, NULL, true, 't'),
-                       (?, '2027-05-01', 1, 0.5, 0.3, false, 't')""", field, field, field);   // sonuncusu pencere dışı
+                       (?, '2027-05-01', 1, 0.5, 0.3, false, 't')""", field, field, field);   // the last one is outside the window
         engine.update("""
                 INSERT INTO engine.detection(field_id, season_id, kind, subtype, day_from, day_to, magnitude, engine_version)
                 VALUES (?, ?, 'ndvi_drop', 'hasat', '2026-06-18', '2026-06-26', 0.27, 't')""", field, season);
@@ -133,7 +133,7 @@ class AnalysisApiTests {
         engine.update("""
                 INSERT INTO engine.forecast_daily(field_id, issued_on, day, precip_mm, et0_mm)
                 VALUES (?, '2026-05-30', '2026-05-30', 9, 3), (?, '2026-05-31', '2026-05-31', 0, 5),
-                       (?, '2026-05-31', '2026-06-01', 2, 4)""", field, field, field);   // en son yayın: 31 Mayıs
+                       (?, '2026-05-31', '2026-06-01', 2, 4)""", field, field, field);   // latest publication: 31 May
         engine.update("UPDATE engine.optical_obs SET lai = 3.2, cab = 41.5, cw = 0.016 WHERE field_id = ? AND day = '2026-05-07'",
                 field);
         engine.update("""
@@ -164,7 +164,7 @@ class AnalysisApiTests {
                 .andExpect(jsonPath("$.disease", hasSize(2)))                           // ikisi de incelendi
                 .andExpect(jsonPath("$.disease[0].disease", is("basak_yanikligi")))
                 .andExpect(jsonPath("$.disease[0].days", hasSize(1)))
-                .andExpect(jsonPath("$.disease[1].days", hasSize(0)))                  // yalnızca düşük risk
+                .andExpect(jsonPath("$.disease[1].days", hasSize(0)))                  // only low risk
                 .andExpect(jsonPath("$.summary.senescence", is("2026-06-18")))
                 .andExpect(jsonPath("$.lastRun.status", is("ok")))
                 .andExpect(jsonPath("$.lastRun.steps.uydu", is("ok")));

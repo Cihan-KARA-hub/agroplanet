@@ -1,8 +1,8 @@
-"""Radar zaman serisi ve ıslanma tespiti.
+"""Radar time series and wetting detection.
 
-Radar (C bandı) toprağın üst birkaç cm'sindeki ıslaklığa duyarlıdır: toprak ıslanınca
-geri saçılım (VV) yükselir. Her geçişin VV'si aynı yörüngenin mevsimsel seviyesiyle
-karşılaştırılır; belirgin yükselmeler yağış verisine göre "yağmur" ya da
+Radar (C band) is sensitive to the wetness of the top few cm of soil: when the soil gets wet
+backscatter (VV) rises. Each pass's VV is compared with the seasonal level of the same orbit;
+clear rises are separated into "yağmur" (rain) or "sulama adayı" (irrigation candidate) according to the rainfall data.
 "sulama adayı" olarak ayrılır.
 """
 from __future__ import annotations
@@ -24,9 +24,9 @@ class RadarObservation:
     orbit: str            # "asc14", "des94"
     vv_db: float
     vh_db: float
-    vh_vv_db: float       # yüksek = daha çok bitki
+    vh_vv_db: float       # high = more vegetation
     pixels: int
-    vv_anomaly: float = float("nan")   # aynı yörüngenin mevsimsel seviyesinden sapma
+    vv_anomaly: float = float("nan")   # deviation from the same orbit's seasonal level
 
     @property
     def day(self) -> date:
@@ -38,7 +38,7 @@ def to_db(x):
 
 
 def field_series(acqs: list[Acquisition], mask, min_valid=RADAR_MIN_VALID) -> list[RadarObservation]:
-    """Tarla ortalaması doğrusal güçte alınır, sonra dB'ye çevrilir (benek gürültüsü için doğru yol)."""
+    """The field mean is taken in linear power, then converted to dB (the correct way for speckle noise)."""
     n = int(mask.sum())
     rows = []
     for a in acqs:
@@ -55,9 +55,9 @@ def field_series(acqs: list[Acquisition], mask, min_valid=RADAR_MIN_VALID) -> li
 
 
 def add_anomalies(rows: list[RadarObservation], window_days=ANOMALY_WINDOW_DAYS):
-    """Her geçişin VV'si, AYNI yörüngenin ±window_days içindeki diğer geçişlerinin
-    medyanıyla karşılaştırılır (geçişin kendisi hariç). Yörüngeler arası açı farkı
-    böylece elenir; geriye mevsimsel seviyeden sapma kalır."""
+    """Each pass's VV is compared with the median of the other passes of the SAME orbit within ±window_days
+    (excluding the pass itself). This eliminates the angle difference between orbits;
+    what remains is the deviation from the seasonal level."""
     for r in rows:
         same = [s.vv_db for s in rows if s.orbit == r.orbit and s is not r
                 and abs((s.day - r.day).days) <= window_days]
@@ -72,20 +72,20 @@ def detect_wet(rows, threshold_db=WET_THRESHOLD_DB) -> list[RadarObservation]:
 @dataclass
 class WetEvent:
     obs: RadarObservation
-    kind: str                 # "yağmur" | "sulama" | "sulama adayı" | "ıslanma" (yağış verisi eksik)
+    kind: str                 # "yağmur" (rain) | "sulama" (irrigation) | "sulama adayı" (irrigation candidate) | "ıslanma" (wetting; rain data missing)
     rain_mm: float | None
 
 
 def classify(events, rain_by_day: dict[date, float] | None, rain_mm=RAIN_FOR_WET_MM,
              lookback=RAIN_LOOKBACK_DAYS, irrigation_days: set[date] | frozenset = frozenset()
              ) -> list[WetEvent]:
-    """Islanmanın sebebi, geçiş günü dahil önceki `lookback` güne bakılarak:
-      - kayıtlı bir sulama varsa "sulama",
-      - yağış >= rain_mm ise "yağmur",
-      - geçiş günü eldeki son yağış verisinden sonraysa "ıslanma" (sebep henüz bilinmiyor;
-        hava verisi radardan geride kaldığında eksik günleri "yağmur yoktu" saymak kayıtsız
-        sulama diye yanlış alarm verir),
-      - aksi halde "sulama adayı" (yağmur yok, kayıt yok: kayıtsız sulama olabilir)."""
+    """The cause of the wetting, looking at the previous `lookback` days including the pass day:
+      - if there is a recorded irrigation, "sulama" (irrigation),
+      - if rain >= rain_mm, "yağmur" (rain),
+      - if the pass day is after the latest rainfall data available, "ıslanma" (wetting; the cause is not yet known;
+        when weather data lags behind the radar, counting the missing days as "no rain" would raise a false alarm
+        of unrecorded irrigation),
+      - otherwise "sulama adayı" (irrigation candidate: no rain, no record: it may be unrecorded irrigation)."""
     out = []
     for e in events:
         window = [e.day - timedelta(days=i) for i in range(lookback + 1)]
@@ -102,8 +102,8 @@ def classify(events, rain_by_day: dict[date, float] | None, rain_mm=RAIN_FOR_WET
 
 
 def check_known(rows, known: list[date], threshold_db=WET_THRESHOLD_DB, max_lag=3):
-    """Bilinen her sulama için: sonraki max_lag gün içinde radar geçişi var mı, ıslanma
-    görüldü mü? (gün, "görüldü" | "görülmedi" | "geçiş yok", en ıslak geçiş) listesi."""
+    """For every known irrigation: is there a radar pass within the next max_lag days, and was
+    wetting seen? A list of (day, "görüldü" (seen) | "görülmedi" (not seen) | "geçiş yok" (no pass), wettest pass)."""
     res = []
     for k in known:
         nxt = [r for r in rows if 0 <= (r.day - k).days <= max_lag]

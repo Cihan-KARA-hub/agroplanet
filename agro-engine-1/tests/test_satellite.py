@@ -1,5 +1,5 @@
-"""Uydu betiği uçtan uca testi: sahte Sentinel-2 GeoTIFF'leri ve STAC kayıtlarıyla.
-Ağ bağlantısı gerektirmez; uydu kütüphaneleri kurulu değilse atlanır."""
+"""End-to-end test of the satellite script: with fake Sentinel-2 GeoTIFFs and STAC records.
+Needs no network connection; skipped if the satellite libraries are not installed."""
 import json
 import os
 import sys
@@ -56,19 +56,19 @@ class TestSatellitePipeline(unittest.TestCase):
                 return np.clip(r * 10000 - offset_dn, 1, 65535)
             re_refl = 0.20 * np.ones_like(red_refl) if re_refl is None else re_refl
             blue = dn(0.03 * np.ones_like(red_refl))
-            aot = 120 * np.ones_like(red_refl)  # AOT 0.12: açık hava
-            # biyofiziksel bantlar: yeşil, kırmızı kenar 2–3, dar NIR (B8A), SWIR 2
+            aot = 120 * np.ones_like(red_refl)  # AOT 0.12: clear weather
+            # biophysical bands: green, red edge 2–3, narrow NIR (B8A), SWIR 2
             green = dn(0.06 * np.ones_like(red_refl))
             re2, re3 = dn(0.5 * (re_refl + nir_refl)), dn(0.9 * nir_refl)
             return (blue, dn(red_refl), dn(nir_refl), dn(swir_refl), dn(re_refl), aot, scl,
                     green, re2, re3, dn(nir_refl), dn(0.5 * swir_refl))
 
         full = np.ones((n, n))
-        # sağlıklı: NDVI = (0.40-0.04)/(0.44) ≈ 0.82
-        # NDRE: batı yarısı (0.40-0.20)/0.60 ≈ 0.33, doğu yarısı azot eksik (0.40-0.28)/0.68 ≈ 0.18
+        # healthy: NDVI = (0.40-0.04)/(0.44) ≈ 0.82
+        # NDRE: west half (0.40-0.20)/0.60 ≈ 0.33, east half nitrogen-deficient (0.40-0.28)/0.68 ≈ 0.18
         healthy = scene(0.04 * full, 0.40 * full, 0.20 * full, 4 * full, -1000,
                         np.where(east_half, 0.28, 0.20))
-        # dolu: doğu yarısında NDVI ≈ (0.25-0.10)/0.35 ≈ 0.43
+        # hail: NDVI ≈ (0.25-0.10)/0.35 ≈ 0.43 in the east half
         red = np.where(east_half, 0.10, 0.04)
         nir = np.where(east_half, 0.25, 0.40)
         hail = scene(red, nir, 0.20 * full, 4 * full, -1000)
@@ -133,17 +133,17 @@ class TestSatellitePipeline(unittest.TestCase):
             rows = list(csv.DictReader(f))
         self.assertEqual([r["tarih"] for r in rows], ["2026-05-10", "2026-05-25", "2026-05-30"])
         self.assertAlmostEqual(float(rows[0]["ndvi"]), 0.818, delta=0.01)
-        # dolu sonrası medyan: yarısı 0.82, yarısı 0.43
+        # median after hail: half 0.82, half 0.43
         self.assertTrue(0.40 < float(rows[1]["ndvi"]) < 0.83)
         self.assertLess(float(rows[1]["ndvi_p10"]), 0.5)
-        self.assertEqual(rows[2]["ndvi"], "")  # bulutlu tarih boş
-        # NDVI tarla içinde düz, NDRE doğu yarısındaki farkı görüyor
+        self.assertEqual(rows[2]["ndvi"], "")  # cloudy date is empty
+        # NDVI is flat within the field, NDRE sees the difference in the east half
         self.assertLess(float(rows[0]["ndvi_p90"]) - float(rows[0]["ndvi_p10"]), 0.01)
         self.assertAlmostEqual(float(rows[0]["ndre_p10"]), 0.18, delta=0.02)
         self.assertAlmostEqual(float(rows[0]["ndre_p90"]), 0.33, delta=0.02)
         self.assertTrue(os.path.exists(os.path.join(self.tmp, "seri.png")))
 
-        # backtest'e bağlanan modül bu dosyayı okuyabilmeli
+        # the module connected to the backtest must be able to read this file
         from agro_engine.fileio import load_ndvi_csv
         obs = load_ndvi_csv(os.path.join(self.tmp, "seri.csv"))
         self.assertEqual(len(obs), 2)
@@ -157,13 +157,13 @@ class TestSatellitePipeline(unittest.TestCase):
                 r("2026-05-17", 0.95, 0.031, 0.11), r("2026-05-27", 0.93, 0.032, 0.45),
                 r("2026-06-06", 0.89, 0.033, 0.14)]
         flagged = flag_haze(rows)
-        self.assertEqual(iso(flagged), ["2026-05-12", "2026-05-27"])   # mavi yüksek / AOT yüksek
+        self.assertEqual(iso(flagged), ["2026-05-12", "2026-05-27"])   # blue high / AOT high
         self.assertIsNone(rows[1].ndvi)
         self.assertTrue(rows[1].hazy)
         self.assertEqual(rows[0].ndvi, 0.95)
         rows = [r("2026-05-07", 0.95, 0.03, 0.12)]
-        self.assertEqual(flag_haze(rows), [])                 # karşılaştıracak gün yok
-        # çıplak toprak / kuruyan anız: mavi doğal artar, işaretlenmemeli; kar işaretlenmeli
+        self.assertEqual(flag_haze(rows), [])                 # no day to compare
+        # bare soil / drying stubble: blue naturally rises, must not be flagged; snow must be flagged
         rows = [r("2026-07-08", 0.22, 0.060, 0.12), r("2026-07-16", 0.21, 0.065, 0.12),
                 r("2026-07-21", 0.16, 0.125, 0.12), r("2026-07-28", 0.13, 0.110, 0.13),
                 r("2025-12-20", 0.04, 0.350, 0.10)]
@@ -196,11 +196,11 @@ class TestSatellitePipeline(unittest.TestCase):
         self.assertAlmostEqual(up - d0.toordinal(), 60, delta=3)
         self.assertAlmostEqual(sen - d0.toordinal(), 160, delta=3)
         _, _, sen2 = phenology.pixel_phenology(t, curve(150))
-        self.assertAlmostEqual(sen - sen2, 10, delta=3)            # 10 gün erken sararan piksel
-        y = curve(160); y[20] -= 0.4                               # bulut kalıntısı
+        self.assertAlmostEqual(sen - sen2, 10, delta=3)            # pixel that yellows 10 days early
+        y = curve(160); y[20] -= 0.4                               # cloud residue
         _, _, sen3 = phenology.pixel_phenology(t, y)
         self.assertAlmostEqual(sen3, sen, delta=2)
-        self.assertTrue(np.isnan(phenology.pixel_phenology(t[:4], y[:4])[2]))  # az gözlem
+        self.assertTrue(np.isnan(phenology.pixel_phenology(t[:4], y[:4])[2]))  # few observations
 
     def test_damage(self):
         main(["uydu", "hasar", "--geojson", self.geojson, "--olay", "2026-05-20", "--out", "hasar"])
@@ -221,7 +221,7 @@ class TestSatellitePipeline(unittest.TestCase):
         files = sorted(os.listdir(d))
         self.assertIn("2026-05-10.png", files)
         self.assertIn("2026-05-25.png", files)
-        self.assertNotIn("2026-05-30.png", files)      # bulutlu tarih atlanır
+        self.assertNotIn("2026-05-30.png", files)      # cloudy date is skipped
         for f in ("ozet_ndvi.png", "ozet_ndre.png", "animasyon.gif", "liste.csv", "2026-05-10.tif"):
             self.assertIn(f, files)
         with rasterio.open(os.path.join(d, "2026-05-25.tif")) as src:
@@ -260,16 +260,16 @@ class TestSatellitePipeline(unittest.TestCase):
         def r(d, v, sp=0.05):
             return Observation(date.fromisoformat(d), 1.0, ndvi=v, ndvi_p10=v - sp / 2,
                                ndvi_p90=v + sp / 2)
-        # plato sırasında ani ve lekeli düşüş
+        # sudden and patchy drop during the plateau
         ev = detect_drops([r("2026-05-01", 0.80), r("2026-05-06", 0.81),
                               r("2026-05-16", 0.60, 0.30), r("2026-05-21", 0.61, 0.30)])
         self.assertEqual(len(ev), 1)
         self.assertIs(ev[0].kind, DropKind.SUDDEN)
         self.assertTrue(ev[0].patchy)
-        # olgunlaşma: zaten düşen eğri, aynı hızda devam
+        # ripening: an already falling curve, continuing at the same rate
         ev = detect_drops([r("2026-06-01", 0.80), r("2026-06-11", 0.68), r("2026-06-21", 0.55)])
         self.assertTrue(all("olgunlaşma" in e.kind.label for e in ev))
-        # geçici bulut
+        # temporary cloud
         ev = detect_drops([r("2026-05-01", 0.80), r("2026-05-06", 0.60), r("2026-05-11", 0.79)])
         self.assertIs(ev[0].kind, DropKind.TRANSIENT)
         # hasat
@@ -297,13 +297,13 @@ class TestSatellitePipeline(unittest.TestCase):
         cube = cache.load_cube(self.items, bbox, epsg, cache_dir=cdir)
         _, folder = cache.cache_folder(bbox, epsg, cdir)
         f = os.path.join(folder, "2026-05-10.npz")
-        with np.load(f) as z:  # eski biçim: rededge1 yok
+        with np.load(f) as z:  # old format: no rededge1
             old = {k: z[k] for k in z.files if k != "rededge1"}
         np.savez_compressed(f, **old)
         self.assertFalse(cache.is_cached(f))
         off = cache.load_cube_offline(bbox, epsg, "2026-05-01", "2026-06-01", cache_dir=cdir)
-        self.assertTrue(np.isnan(scene_indices(off.bands(0), 0.0).ndre).all())  # çevrimdışı: NaN, çökme yok
-        cube = cache.load_cube(self.items, bbox, epsg, cache_dir=cdir)          # çevrimiçi: yeniden indirir
+        self.assertTrue(np.isnan(scene_indices(off.bands(0), 0.0).ndre).all())  # offline: NaN, no crash
+        cube = cache.load_cube(self.items, bbox, epsg, cache_dir=cdir)          # online: downloads again
         self.assertTrue(cache.is_cached(f))
         self.assertTrue(scene_indices(cube.bands(0), cube.offset(0)).has_ndre)
 
@@ -314,7 +314,7 @@ class TestSatellitePipeline(unittest.TestCase):
         cache.load_cube(self.items, bbox, epsg, cache_dir=cdir)
         _, folder = cache.cache_folder(bbox, epsg, cdir)
         f = os.path.join(folder, "2026-05-10.npz")
-        with np.load(f) as z:   # eski biçim: biyofiziksel bantlar ve açılar yok
+        with np.load(f) as z:   # old format: no biophysical bands and angles
             old = {k: z[k] for k in z.files
                    if k not in ("green", "rededge2", "rededge3", "nir08", "swir22", "sun_zenith")}
             red_before = z["red"].copy()
@@ -328,14 +328,14 @@ class TestSatellitePipeline(unittest.TestCase):
             cube = cache.load_cube(self.items, bbox, epsg, cache_dir=cdir)
         finally:
             odc.stac.load = orig
-        self.assertEqual(seen, [["green", "nir08", "rededge2", "rededge3", "swir22"]])   # yalnızca eksikler
+        self.assertEqual(seen, [["green", "nir08", "rededge2", "rededge3", "swir22"]])   # only the missing ones
         self.assertTrue(cache.is_cached(f))
         with np.load(f) as z:
             np.testing.assert_array_equal(z["red"], red_before)                       # eski bantlar korunur
         m = cube.meta[date(2026, 5, 10)]
         self.assertEqual(m.platform, "sentinel-2a")
         self.assertAlmostEqual(m.angles.sun_zenith, 30.0)                                # STAC: 90 - 60
-        self.assertTrue(m.angles.approximate)                                             # bakış açısı yaklaşık
+        self.assertTrue(m.angles.approximate)                                             # viewing angle approximate
 
     def test_field_drawn_as_two_lines(self):
         g = build_geometry(geojson=os.path.join(HERE, "tarla_iki_parca.geojson"))
@@ -352,7 +352,7 @@ class TestSatellitePipeline(unittest.TestCase):
         cdir = tempfile.mkdtemp()
         calls = {"n": 0}
 
-        def flaky(*a, **k):  # ilk çağrı ağ hatası verir, sonra düzelir
+        def flaky(*a, **k):  # the first call gives a network error, then recovers
             calls["n"] += 1
             if calls["n"] == 1:
                 raise RuntimeError("Read failed")
@@ -360,15 +360,15 @@ class TestSatellitePipeline(unittest.TestCase):
         try:
             odc.stac.load = flaky
             cube = cache.load_cube(self.items, bbox, epsg, cache_dir=cdir)
-            self.assertEqual(len(cube.days), 3)          # yeniden deneme kurtardı
+            self.assertEqual(len(cube.days), 3)          # the retry saved it
 
             cache2 = tempfile.mkdtemp()
             odc.stac.load = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("Read failed"))
             cube = cache.load_cube(self.items, bbox, epsg, cache_dir=cache2)
-            self.assertEqual(len(cube.days), 0)          # çökmedi, hiçbir şey kaydedilmedi
+            self.assertEqual(len(cube.days), 0)          # did not crash, nothing was recorded
             odc.stac.load = orig_load
             cube = cache.load_cube(self.items, bbox, epsg, cache_dir=cache2)
-            self.assertEqual(len(cube.days), 3)          # sonraki çalıştırma tamamladı
+            self.assertEqual(len(cube.days), 3)          # the next run completed it
         finally:
             odc.stac.load, _t.sleep = orig_load, orig_sleep
 
@@ -377,8 +377,8 @@ class TestSatellitePipeline(unittest.TestCase):
         scl = np.full((20, 20), 4)
         harmonized = {"red": rng.integers(50, 900, (20, 20)), "scl": scl}
         raw = {"red": rng.integers(1050, 1900, (20, 20)), "scl": scl}
-        self.assertEqual(cache.check_offset(harmonized, -1000.0), 0.0)   # işaret yanlış, düzelt
-        self.assertEqual(cache.check_offset(raw, -1000.0), -1000.0)      # gerçekten ham veri
+        self.assertEqual(cache.check_offset(harmonized, -1000.0), 0.0)   # the flag is wrong, fix it
+        self.assertEqual(cache.check_offset(raw, -1000.0), -1000.0)      # truly raw data
         self.assertEqual(cache.check_offset(harmonized, 0.0), 0.0)
 
     def test_damage_stats(self):
@@ -388,7 +388,7 @@ class TestSatellitePipeline(unittest.TestCase):
         b = best_scene(sc.cube, sc.mask, date(2026, 5, 20), False, 20, 0.6)
         a = best_scene(sc.cube, sc.mask, date(2026, 5, 20), True, 20, 0.6)
         self.assertEqual(b.day, date(2026, 5, 10))
-        self.assertEqual(a.day, date(2026, 5, 25))  # bulutlu 30 Mayıs seçilmez
+        self.assertEqual(a.day, date(2026, 5, 25))  # the cloudy 30 May is not selected
         st = damage_stats(b.ndvi, a.ndvi, sc.mask & b.valid & a.valid)
         self.assertAlmostEqual(st.frac_drop_020, 0.5, delta=0.1)
 

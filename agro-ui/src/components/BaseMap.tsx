@@ -5,17 +5,17 @@ import type { GeoJsonGeometry } from '../api/types'
 import { toFeature } from '../geo'
 import 'leaflet/dist/leaflet.css'
 
-/** Tarlaların bulunduğu bölge (Amasya); başka veri yoksa harita buradan açılır. */
+/** The region where the fields are (Amasya); if there is no other data, the map opens here. */
 const DEFAULT_CENTER: [number, number] = [40.76, 35.48]
 
 interface Props {
   children?: ReactNode
   height?: number | string
-  /** Bu geometrilerin hepsi görünecek şekilde yakınlaştır. */
+  /** Zoom so that all of these geometries are visible. */
   fitTo?: GeoJsonGeometry[]
 }
 
-/** Uydu ve sokak haritası arasında geçiş yapılabilen temel harita. */
+/** A base map that can switch between satellite and street map. */
 export function BaseMap({ children, height = 420, fitTo }: Props) {
   return (
     <MapContainer center={DEFAULT_CENTER} zoom={13} style={{ height, width: '100%' }} scrollWheelZoom>
@@ -47,7 +47,7 @@ function FitBounds({ geometries }: { geometries: GeoJsonGeometry[] }) {
   useEffect(() => {
     const bounds = L.geoJSON(geometries.map(toFeature)).getBounds()
     if (bounds.isValid()) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 17 })
-    // geometriler içerik olarak değişince yeniden yakınlaştır
+    // zoom again when the geometries change in content
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, key])
   return null

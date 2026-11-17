@@ -16,13 +16,13 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
- * Bütün hatalar RFC 9457 "problem details" biçiminde döner:
+ * All errors are returned in the RFC 9457 "problem details" format:
  * {@code {"type", "title", "status", "detail", "instance", ...}}.
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
-    /** PostgreSQL hata kodları: https://www.postgresql.org/docs/current/errcodes-appendix.html */
+    /** PostgreSQL error codes: https://www.postgresql.org/docs/current/errcodes-appendix.html */
     private static final String FOREIGN_KEY_VIOLATION = "23503";
     private static final String UNIQUE_VIOLATION = "23505";
     private static final String CHECK_VIOLATION = "23514";
@@ -48,7 +48,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.UNAUTHORIZED, e.getMessage());
     }
 
-    /** Servis katmanının önceden yakalayamadığı veritabanı kısıt ihlalleri (son savunma hattı). */
+    /** Database constraint violations the service layer could not catch beforehand (the last line of defence). */
     @ExceptionHandler(DataIntegrityViolationException.class)
     ProblemDetail dataIntegrity(DataIntegrityViolationException e) {
         String state = sqlState(e);
@@ -62,7 +62,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         };
     }
 
-    /** @Valid hataları: hangi alanın neden geçersiz olduğu "errors" altında. */
+    /** @Valid errors: which field is invalid and why, under "errors". */
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {

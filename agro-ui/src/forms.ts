@@ -1,6 +1,6 @@
-// Form değerleri için küçük yardımcılar.
+// Small helpers for form values.
 
-/** Boş metin -> null, aksi halde sayı. */
+/** Empty text -> null, otherwise a number. */
 export function toNumberOrNull(v: string): number | null {
   if (v.trim() === '') return null
   const n = Number(v.replace(',', '.'))

@@ -1,12 +1,12 @@
-"""Sahne açıları: biyofiziksel modelin girdisi (güneş ve bakış açıları).
+"""Scene angles: input to the biophysical model (sun and viewing angles).
 
-Öncelik sırası:
-  1. sahnenin granül metadata dosyası (MTD_TL.xml / metadata.xml): ESA'nın hesapladığı
-     ortalama güneş açıları ve bantların ortalama bakış açıları;
-  2. STAC özellikleri (view:sun_elevation, view:sun_azimuth) — yalnızca güneş;
-  3. tarih, saat ve konumdan güneş konumu (NOAA yaklaşımı).
-Bakış açısı okunamazsa yaklaşık bir değer kullanılır ve `approximate` işaretlenir
-(Sentinel-2 neredeyse dik bakar: bakış zenit açısı 0–12°).
+Order of priority:
+  1. the scene's granule metadata file (MTD_TL.xml / metadata.xml): the mean sun angles computed by ESA
+     and the mean viewing angles of the bands;
+  2. STAC properties (view:sun_elevation, view:sun_azimuth) — sun only;
+  3. sun position from date, time and location (NOAA approximation).
+If the viewing angle cannot be read, an approximate value is used and `approximate` is set
+(Sentinel-2 looks almost straight down: viewing zenith angle 0–12°).
 """
 from __future__ import annotations
 
@@ -17,15 +17,15 @@ from datetime import datetime, timezone
 
 from .biophys import Angles
 
-#: Bakış açısı bilinmezken: tarama genişliğinin ortası ve güneşe dik bakış (cos(göreli azimut) = 0).
+#: When the viewing angle is unknown: the middle of the swath and looking perpendicular to the sun (cos(relative azimuth) = 0).
 APPROX_VIEW_ZENITH = 5.0
 APPROX_RELATIVE_AZIMUTH = 90.0
-#: Sentinel-2 yerel güneş saatiyle ~10:30'da geçer (önbellekte saat yoksa).
+#: Sentinel-2 passes at ~10:30 local solar time (if there is no time in the cache).
 OVERPASS_LOCAL_SOLAR_HOUR = 10.5
 
 
 def solar_position(when: datetime, lat: float, lon: float) -> tuple[float, float]:
-    """(zenit, azimut) derece; NOAA güneş hesaplayıcısının yaklaşımı (±0.5°)."""
+    """(zenith, azimuth) degrees; the approximation of the NOAA solar calculator (±0.5°)."""
     when = when.astimezone(timezone.utc) if when.tzinfo else when.replace(tzinfo=timezone.utc)
     doy = when.timetuple().tm_yday
     hour = when.hour + when.minute / 60 + when.second / 3600
@@ -34,7 +34,7 @@ def solar_position(when: datetime, lat: float, lon: float) -> tuple[float, float
                        - 0.014615 * math.cos(2 * g) - 0.040849 * math.sin(2 * g))
     decl = (0.006918 - 0.399912 * math.cos(g) + 0.070257 * math.sin(g) - 0.006758 * math.cos(2 * g)
             + 0.000907 * math.sin(2 * g) - 0.002697 * math.cos(3 * g) + 0.00148 * math.sin(3 * g))
-    tst = hour * 60 + eqtime + 4 * lon                      # gerçek güneş zamanı, dk
+    tst = hour * 60 + eqtime + 4 * lon                      # true solar time, min
     ha = math.radians(tst / 4 - 180)
     phi = math.radians(lat)
     cosz = math.sin(phi) * math.sin(decl) + math.cos(phi) * math.cos(decl) * math.cos(ha)
@@ -44,14 +44,14 @@ def solar_position(when: datetime, lat: float, lon: float) -> tuple[float, float
 
 
 def overpass_time(day, lon: float) -> datetime:
-    """Önbellekte saat yoksa: o gün yerel güneş saatiyle 10:30 (UTC)."""
+    """If there is no time in the cache: 10:30 local solar time on that day (UTC)."""
     utc_hour = OVERPASS_LOCAL_SOLAR_HOUR - lon / 15
     h = int(utc_hour)
     return datetime(day.year, day.month, day.day, h, int((utc_hour - h) * 60), tzinfo=timezone.utc)
 
 
 def parse_granule_metadata(xml_text: str) -> Angles | None:
-    """MTD_TL.xml'den ortalama güneş açıları ve bantların ortalama bakış açıları."""
+    """Mean sun angles and mean viewing angles of the bands from MTD_TL.xml."""
     try:
         root = ET.fromstring(xml_text)
     except ET.ParseError:
@@ -72,7 +72,7 @@ def parse_granule_metadata(xml_text: str) -> Angles | None:
     if not sun or None in sun or not views:
         return None
     vz = sum(v[0] for v in views) / len(views)
-    # azimut ortalaması dairesel alınır (359° ile 1°'nin ortalaması 0°)
+    # azimuth averaging is circular (the mean of 359° and 1° is 0°)
     sx = sum(math.sin(math.radians(v[1])) for v in views)
     cx = sum(math.cos(math.radians(v[1])) for v in views)
     va = math.degrees(math.atan2(sx, cx)) % 360
@@ -91,7 +91,7 @@ def fetch_granule_metadata(item, timeout: float = 15.0) -> Angles | None:
 
 
 def from_item(item, lat: float, lon: float, fetch_metadata: bool = True) -> Angles:
-    """Bir sahnenin açıları: metadata → STAC özellikleri → güneş konumu hesabı."""
+    """A scene's angles: metadata → STAC properties → solar position calculation."""
     if fetch_metadata:
         a = fetch_granule_metadata(item)
         if a is not None:
@@ -111,5 +111,5 @@ def approximate_view(sun_zenith: float, sun_azimuth: float) -> Angles:
 
 
 def for_cached_day(day, lat: float, lon: float) -> Angles:
-    """Açısı kaydedilmemiş eski önbellek günü: güneş konumu hesabı + yaklaşık bakış."""
+    """Old cache day with no recorded angles: solar position calculation + approximate viewing."""
     return approximate_view(*solar_position(overpass_time(day, lon), lat, lon))

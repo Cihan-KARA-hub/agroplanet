@@ -7,7 +7,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
 
 import jakarta.persistence.Converter;
 
-/** Toprak bünyesi (FAO-56 Tablo 19). Kodlar agro-engine'deki SOILS anahtarlarıyla aynı. */
+/** Soil texture (FAO-56 Table 19). The codes are the same as the SOILS keys in agro-engine. */
 public enum SoilTexture implements CodedEnum {
     KUM("kum"), TINLI_KUM("tinli_kum"), KUMLU_TIN("kumlu_tin"), TIN("tin"), SILTLI_TIN("siltli_tin"),
     SILT("silt"), SILTLI_KILLI_TIN("siltli_killi_tin"), SILTLI_KIL("siltli_kil"), KIL("kil");

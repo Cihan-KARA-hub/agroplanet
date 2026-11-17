@@ -1,7 +1,7 @@
-"""Sulama önerisi: bugünkü durumdan tahmin günlerine doğru su dengesini
-sulamasız ilerletir; `decision.decide` kuralının "sula" dediği ilk günü
-bulur ve o gün kök bölgesini tarla kapasitesine getirecek miktarı önerir.
-Tahminde yakın yağış varsa sulama ertelenir, olgunlaşmaya yaklaşıldıysa kesilir.
+"""Irrigation recommendation: advances the water balance from today's state towards the forecast days
+without irrigation; finds the first day on which the `decision.decide` rule says "irrigate"
+and recommends the amount that brings the root zone to field capacity on that day.
+If there is rain in the forecast, irrigation is postponed; if ripening is near, it is stopped.
 """
 from __future__ import annotations
 
@@ -18,14 +18,14 @@ from .water_balance import DayInput, WaterBalance
 class Recommendation:
     action: str            # "sula" | "bekle" | "sezon_disi" | "kesildi"
     reason: str            # "stres" | "yaklasan_stres" | "yagmur_bekleniyor" | "gerek_yok" | "sezon_disi" | "kesildi"
-    day: date | None       # sulanacak gün
-    net_mm: float          # kök bölgesine girmesi gereken su
-    gross_mm: float        # randımana göre verilecek su
-    dr_mm: float           # o günkü tahmini tükenme
+    day: date | None       # day to irrigate
+    net_mm: float          # water that must enter the root zone
+    gross_mm: float        # water to apply, given the efficiency
+    dr_mm: float           # estimated depletion on that day
     raw_mm: float
     taw_mm: float
     message: str
-    expected_rain_mm: float = 0.0   # erteleme sebebi olan beklenen yağış
+    expected_rain_mm: float = 0.0   # expected rain that is the reason for postponing
 
 
 def _gross(net: float, method: str) -> float:
@@ -33,7 +33,7 @@ def _gross(net: float, method: str) -> float:
 
 
 def _dry(d: DayInput) -> DayInput:
-    """Tahmin günü, sulamasız (önerinin kendisi sulamayı arar)."""
+    """Forecast day, without irrigation (the recommendation itself looks for the irrigation)."""
     return replace(d, irrigation=0.0)
 
 
@@ -43,7 +43,7 @@ def _fc(forecast: list[DayInput], start: int) -> list[tuple[float, float]]:
 
 def recommend(balance: WaterBalance, forecast: list[DayInput],
               method: str = "damla") -> Recommendation:
-    """`balance` bugüne kadar işlenmiş olmalı; `forecast` yarından itibaren."""
+    """`balance` must be processed up to today; `forecast` starts from tomorrow."""
     if not balance.history:
         raise ValueError("Önce geçmiş günler işlenmeli")
     crop = balance.field.crop
@@ -92,8 +92,8 @@ def recommend(balance: WaterBalance, forecast: list[DayInput],
 
 def amount_on(balance: WaterBalance, forecast: list[DayInput], day: date,
               method: str = "damla") -> tuple[float, float]:
-    """Nöbet sistemi için: sulama ancak `day` gününde yapılabiliyorsa,
-    o gün verilmesi gereken (net, brüt) miktar."""
+    """For a rotation (turn-based) system: if irrigation can only be done on day `day`,
+    the (net, gross) amount that must be applied on that day."""
     sim = copy.deepcopy(balance)
     dr = sim.dr or 0.0
     for d in forecast:

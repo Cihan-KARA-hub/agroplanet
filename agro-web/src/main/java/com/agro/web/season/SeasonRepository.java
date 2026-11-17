@@ -12,8 +12,8 @@ public interface SeasonRepository extends JpaRepository<Season, Long> {
     List<Season> findByFieldIdOrderByPlantingDateDesc(long fieldId);
 
     /**
-     * Veritabanındaki exclusion constraint ile aynı kural: [ekim, bitiş] aralıkları
-     * kesişen başka sezon var mı. Bitiş yoksa sezon açık uçludur.
+     * The same rule as the exclusion constraint in the database: is there another season whose [sowing, end]
+     * range intersects. If there is no end, the season is open-ended.
      */
     @Query(value = """
             SELECT EXISTS (

@@ -1,30 +1,30 @@
 import type { WaterBalanceDay } from '../../../api/types'
 
 /**
- * FAO-56 su dengesini çiftçinin anlayacağı dile çeviren saf fonksiyonlar.
+ * Pure functions that translate the FAO-56 water balance into language a farmer can understand.
  *
- * Toprağı bir su deposu gibi düşünüyoruz: kökün ulaştığı derinlikteki toprak en fazla TAW mm
- * kullanılabilir su tutar. Bitki bunun RAW mm'sini zorlanmadan çeker; açık (Dr) RAW'ı geçince
- * su stresi başlar.
+ * We think of the soil as a water store: the soil at the depth the roots reach holds at most TAW mm
+ * of available water. The plant draws RAW mm of this without difficulty; when the depletion (Dr) exceeds RAW
+ * water stress starts.
  */
 
 export type WaterState = 'rahat' | 'azaliyor' | 'stres'
 
 export interface WaterLevel {
-  /** Depoda kalan kullanılabilir su, mm. */
+  /** Available water left in the store, mm. */
   availableMm: number
-  /** Depoda kalan su, deponun yüzdesi (0–100). */
+  /** Water left in the store, as a percentage of the store (0–100). */
   availablePct: number
-  /** Bu seviyenin altında stres başlar (deponun yüzdesi). */
+  /** Stress starts below this level (percentage of the store). */
   stressPct: number
-  /** Stres başlayana kadar bitkinin daha çekebileceği su, mm (stresteyse 0). */
+  /** Water the plant can still draw until stress starts, mm (0 if in stress). */
   untilStressMm: number
-  /** Açık stres sınırına ulaştı ama bitki henüz kısmadı (sulanmazsa ertesi gün stres). */
+  /** The depletion reached the stress limit but the plant has not yet cut back (if not irrigated, stress the next day). */
   atLimit: boolean
   state: WaterState
 }
 
-/** "Azalıyor" uyarısı: stres sınırına deponun %15'inden daha az kaldığında. */
+/** "Running low" warning: when less than 15% of the store is left until the stress limit. */
 const WARN_MARGIN_PCT = 15
 
 export function waterLevel(d: WaterBalanceDay): WaterLevel {
@@ -33,8 +33,8 @@ export function waterLevel(d: WaterBalanceDay): WaterLevel {
   const availablePct = (availableMm / taw) * 100
   const stressPct = ((d.tawMm - d.rawMm) / taw) * 100
   const untilStressMm = Math.max(0, d.rawMm - d.drMm)
-  // Stres kararını motor verir (Ks, FAO-56'da bir önceki günün açığından): açık sınırı bugün
-  // geçtiyse bitki ancak yarın zorlanır; o gün "sınırda" sayılır.
+  // The stress decision is made by the engine (Ks, in FAO-56 from the previous day's depletion): if the depletion passed the limit
+  // today the plant is only stressed tomorrow; that day counts as "at the limit".
   const state: WaterState = d.ks < 1 ? 'stres'
     : availablePct - stressPct < WARN_MARGIN_PCT ? 'azaliyor' : 'rahat'
   return { availableMm, availablePct, stressPct, untilStressMm, atLimit: d.ks >= 1 && d.drMm >= d.rawMm, state }
@@ -46,12 +46,12 @@ export const WATER_STATE_LABELS: Record<WaterState, string> = {
   stres: 'Su stresi',
 }
 
-/** Gün ürün sezonu içinde mi (ekimden hasada). Eski kayıtlarda Kc > 0'a bakılır. */
+/** Is the day within the crop season (sowing to harvest). In old records Kc > 0 is checked. */
 export function inSeason(d: WaterBalanceDay): boolean {
   return d.inSeason ?? d.kc > 0
 }
 
-/** Bitkinin terlemesi ve topraktan buharlaşma, mm. Eski kayıtlarda ayrım yok: hepsi terleme sayılır. */
+/** Plant transpiration and evaporation from the soil, mm. Old records have no split: all of it counts as transpiration. */
 export function split(d: WaterBalanceDay): { transpiration: number; evaporation: number } {
   const evaporation = d.evapMm ?? 0
   return { transpiration: d.etcAdjMm - evaporation, evaporation }
@@ -60,25 +60,25 @@ export function split(d: WaterBalanceDay): { transpiration: number; evaporation:
 export interface SeasonWaterTotals {
   rainMm: number
   irrigationMm: number
-  /** Tarladan giden toplam su (terleme + buharlaşma; stres varsa kısılmış hali). */
+  /** Total water leaving the field (transpiration + evaporation; reduced if there is stress). */
   cropUseMm: number
   transpirationMm: number
   evaporationMm: number
-  /** Stres olmasaydı tüketeceği su. */
+  /** The water it would have consumed without stress. */
   cropDemandMm: number
-  /** Kök bölgesinin altına sızan, bitkinin kullanamadığı su. */
+  /** Water that percolates below the root zone and the plant cannot use. */
   deepLossMm: number
-  /** Bitki yeşilken (sararmadan önce) su stresi çektiği günler: verimi etkileyen stres. */
+  /** Days when the plant suffered water stress while still green (before yellowing): the stress that affects yield. */
   stressDays: number
-  /** Sararmadan sonra, hasat öncesi kurumada su açığı: normaldir, sulama gerektirmez. */
+  /** Water deficit in the drying out before harvest, after yellowing: normal, does not require irrigation. */
   dryDownDays: number
-  /** Deponun en boş olduğu gün. */
+  /** The day the store was emptiest. */
   driest: { day: string; pct: number } | null
 }
 
 /**
- * Sezon toplamları. Sezon öncesi/sonrası (Kc = 0) günler tüketime girmez ama yağış girer.
- * `senescence` (uydudan sararma tarihi) verilirse ondan sonraki su açığı stres sayılmaz.
+ * Season totals. Days before/after the season (Kc = 0) do not enter consumption, but rain does.
+ * If `senescence` (the yellowing date from the satellite) is given, the water deficit after it does not count as stress.
  */
 export function seasonTotals(days: WaterBalanceDay[], senescence: string | null = null): SeasonWaterTotals {
   let driest: SeasonWaterTotals['driest'] = null
@@ -105,7 +105,7 @@ export function seasonTotals(days: WaterBalanceDay[], senescence: string | null 
   return { ...t, driest }
 }
 
-/** Seçilen güne denk gelen ya da ondan önceki en yakın su dengesi günü. */
+/** The water balance day that matches the selected day or the nearest one before it. */
 export function waterDayOn(days: WaterBalanceDay[], day: string | null): WaterBalanceDay | null {
   if (days.length === 0) return null
   if (!day) return days[days.length - 1]
@@ -118,8 +118,8 @@ export function waterDayOn(days: WaterBalanceDay[], day: string | null): WaterBa
 }
 
 /**
- * Su durumu için gösterilecek gün: seçilen gün sezon dışındaysa (ekim öncesi, hasat sonrası)
- * sezonun ona en yakın günü.
+ * The day to show for the water status: if the selected day is outside the season (before sowing, after harvest)
+ * the season's nearest day to it.
  */
 export function cropDayOn(days: WaterBalanceDay[], day: string | null): WaterBalanceDay | null {
   const crop = days.filter(inSeason)
@@ -128,7 +128,7 @@ export function cropDayOn(days: WaterBalanceDay[], day: string | null): WaterBal
   return waterDayOn(crop, day)
 }
 
-/** Sararma tarihinden sonrası: tane dolumu bitti, su açığı verimi etkilemez. */
+/** After the yellowing date: grain filling is over, the water deficit does not affect yield. */
 export function isDryDown(day: string, senescence: string | null): boolean {
   return senescence != null && day > senescence
 }

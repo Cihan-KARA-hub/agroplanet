@@ -1,4 +1,4 @@
-"""Görsel deposu: worker PNG'leri buraya yazar, agro-web buradan okur. Veritabanında yalnızca anahtar."""
+"""Image store: the worker writes PNGs here, agro-web reads from here. Only the key is in the database."""
 from __future__ import annotations
 
 import os
@@ -10,7 +10,7 @@ class AssetStore(Protocol):
 
 
 class LocalAssetStore:
-    """Yerel klasör (geliştirme ve tek sunucu). S3 uyumlu depo aynı arayüzle eklenecek."""
+    """Local folder (development and single server). An S3-compatible store will be added with the same interface."""
 
     def __init__(self, root: str):
         self.root = root
@@ -21,4 +21,4 @@ class LocalAssetStore:
         tmp = path + ".tmp"
         with open(tmp, "wb") as f:
             f.write(data)
-        os.replace(tmp, path)   # yarım yazılmış dosya okunmasın
+        os.replace(tmp, path)   # so that a half-written file is not read

@@ -1,6 +1,6 @@
 import type { Assessment } from '../../../api/types'
 
-/** Uyarı veren değerlendirme: yaprak azalması/sararma ya da su konusunda bir işaret. */
+/** An assessment that gives a warning: leaf decline/yellowing or a sign about water. */
 export function isFlagged(a: Assessment): boolean {
   return !a.skipped && (a.water === 'su_stresi' || a.water === 'kontrol' || a.water === 'model_kuru'
     || a.canopy === 'sararma' || a.canopy === 'yaprak_kaybi')
@@ -16,9 +16,9 @@ export interface FlagRun {
 }
 
 /**
- * Art arda gelen ve aynı şeyi söyleyen uyarıları tek satırda toplar (6–18 Haziran, 5 gözlem).
- * Araya uyarısız değerlendirilmiş bir gün girerse yeni dönem başlar; değerlendirilmeyen
- * (atlanan) günler dönemi bölmez.
+ * Collects consecutive warnings that say the same thing into a single line (6–18 June, 5 observations).
+ * If an assessed day without a warning comes in between, a new period starts; days that are not assessed
+ * (skipped) do not split the period.
  */
 export function flagRuns(assessments: Assessment[], key: (a: Assessment) => string = (a) => `${a.canopy}|${a.water}`): FlagRun[] {
   const out: FlagRun[] = []

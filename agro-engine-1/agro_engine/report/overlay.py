@@ -1,25 +1,25 @@
-"""Web haritası için şeffaf PNG katmanları: tarla dışı ve bulutlu pikseller saydam."""
+"""Transparent PNG layers for the web map: pixels outside the field and cloudy pixels are transparent."""
 from __future__ import annotations
 
 import io
 
 import numpy as np
 
-#: Haritadaki renk ölçekleri (arayüzdeki lejant bunlarla aynı olmalı).
+#: Colour scales on the map (the legend in the UI must be the same as these).
 SCALES = {
     "ndvi": ("RdYlGn", 0.0, 1.0),
     "ndre": ("RdYlGn", 0.0, 0.8),
     "ndmi": ("BrBG", -0.3, 0.6),
-    # ESA biyofiziksel: yaprak alanı (m²/m²) ve yaprak klorofili (µg/cm² yaprak)
+    # ESA biophysical: leaf area (m²/m²) and leaf chlorophyll (µg/cm² leaf)
     "lai": ("YlGn", 0.0, 6.0),
     "cab": ("RdYlGn", 15.0, 65.0),
 }
-#: Bir 10 m piksel kaç ekran pikseline büyütülür (tarayıcı keskin göstersin diye).
+#: How many screen pixels a 10 m pixel is enlarged to (so that the browser shows it sharp).
 UPSCALE = 4
 
 
 def index_png(arr: np.ndarray, show: np.ndarray, index: str) -> tuple[bytes, int, int]:
-    """Renklendirilmiş RGBA PNG; `show` dışındaki pikseller saydam. (png, genişlik, yükseklik)"""
+    """Coloured RGBA PNG; pixels other than `show` are transparent. (png, width, height)"""
     from matplotlib import colormaps
     from PIL import Image
 
@@ -35,7 +35,7 @@ def index_png(arr: np.ndarray, show: np.ndarray, index: str) -> tuple[bytes, int
 
 
 def diverging_png(arr: np.ndarray, show: np.ndarray, span: float) -> tuple[bytes, int, int]:
-    """Medyandan gün farkı gibi işaretli değerler için (kırmızı = erken, mavi = geç)."""
+    """For signed values such as the day difference from the median (red = early, blue = late)."""
     from matplotlib import colormaps
     from PIL import Image
 
@@ -50,7 +50,7 @@ def diverging_png(arr: np.ndarray, show: np.ndarray, span: float) -> tuple[bytes
 
 
 def crop_bounds_wkt(affine, r0: int, r1: int, c0: int, c1: int, epsg: int) -> str:
-    """Kırpılmış ızgaranın WGS84 sınırı (UTM ızgarası kuzeye hafif eğik; dört köşe ayrı ayrı)."""
+    """WGS84 bounds of the cropped grid (the UTM grid tilts slightly north; the four corners are separate)."""
     from pyproj import Transformer
     inv = Transformer.from_crs(epsg, 4326, always_xy=True).transform
     corners = [affine * (c, r) for c, r in ((c0, r0), (c1, r0), (c1, r1), (c0, r1))]

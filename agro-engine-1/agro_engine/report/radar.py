@@ -1,4 +1,4 @@
-"""Sentinel-1 ıslaklık grafiği."""
+"""Sentinel-1 wetness chart."""
 from __future__ import annotations
 
 from . import plt as _plt

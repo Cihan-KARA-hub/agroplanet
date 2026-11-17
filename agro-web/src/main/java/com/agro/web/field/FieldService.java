@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class FieldService {
 
-    /** Elle çizimde yanlışlıkla koca bir ilçeyi işaretlemeyi önler (~5.000 dönüm). */
+    /** Prevents accidentally marking a huge district by hand drawing (~5,000 decares). */
     private static final double MAX_AREA_DEG2 = 0.0006;
 
     private final FieldRepository fields;
@@ -46,7 +46,7 @@ public class FieldService {
     public FieldResponse create(CreateFieldRequest req) {
         Field f = new Field(access.currentUserId(), req.name().trim(), boundary(req),
                 req.soilTexture(), req.irrigationMethod());
-        return FieldResponse.from(fields.saveAndFlush(f));   // flush: alan ve merkez veritabanında hesaplanır
+        return FieldResponse.from(fields.saveAndFlush(f));   // flush: the area and centre are computed in the database
     }
 
     @Transactional
@@ -67,7 +67,7 @@ public class FieldService {
         return FieldResponse.from(fields.saveAndFlush(f));
     }
 
-    /** Silme yerine arşiv: analiz sonuçları tarlaya bağlı ve geçmiş sezonlar korunmalı. */
+    /** Archive instead of delete: analysis results are tied to the field and past seasons must be preserved. */
     @Transactional
     public void archive(long id) {
         access.requireOwned(id).archive(clock.instant());

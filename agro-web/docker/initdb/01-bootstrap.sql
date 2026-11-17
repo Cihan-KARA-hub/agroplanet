@@ -1,14 +1,14 @@
--- agro-engine veritabanı hazırlığı: yönetici (superuser) olarak BİR KEZ çalışır.
--- Geliştirmede docker compose ilk açılışta kendisi çalıştırır (docker/initdb).
+-- agro-engine database preparation: runs ONCE as the administrator (superuser).
+-- In development docker compose runs it itself on first start (docker/initdb).
 -- Sunucuda: psql -U postgres -d agro -f 01-bootstrap.sql, sonra 02-passwords.sh'deki
--- ALTER ROLE ... PASSWORD komutları.
+-- ALTER ROLE ... PASSWORD commands.
 --
--- Tabloları Flyway agro_owner olarak oluşturur. Aşağıdaki varsayılan yetkiler sayesinde
--- ileride eklenen her tablo da otomatik olarak doğru role açılır: Spring (agro_app) app
--- şemasına yazar ve engine şemasını okur; Python worker (agro_engine) tersini yapar.
+-- Flyway creates the tables as agro_owner. Thanks to the default grants below
+-- every table added later is also automatically opened to the right role: Spring (agro_app) writes to the app
+-- schema and reads the engine schema; the Python worker (agro_engine) does the opposite.
 
 CREATE EXTENSION IF NOT EXISTS postgis;
-CREATE EXTENSION IF NOT EXISTS btree_gist;   -- sezon çakışma kısıtı için
+CREATE EXTENSION IF NOT EXISTS btree_gist;   -- for the season overlap constraint
 
 DO $$
 BEGIN
@@ -29,10 +29,10 @@ ALTER ROLE agro_engine LOGIN;
 CREATE SCHEMA IF NOT EXISTS app AUTHORIZATION agro_owner;
 CREATE SCHEMA IF NOT EXISTS engine AUTHORIZATION agro_owner;
 GRANT USAGE ON SCHEMA app, engine TO agro_app, agro_engine;
--- Flyway kendi geçmiş tablosunu (flyway_schema_history) public şemasında tutar
+-- Flyway keeps its own history table (flyway_schema_history) in the public schema
 GRANT CREATE ON SCHEMA public TO agro_owner;
 
--- Spring: app şemasında her şey, engine şemasını yalnızca okur
+-- Spring: everything in the app schema, read-only on the engine schema
 ALTER DEFAULT PRIVILEGES FOR ROLE agro_owner IN SCHEMA app
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO agro_app;
 ALTER DEFAULT PRIVILEGES FOR ROLE agro_owner IN SCHEMA app
@@ -40,7 +40,7 @@ ALTER DEFAULT PRIVILEGES FOR ROLE agro_owner IN SCHEMA app
 ALTER DEFAULT PRIVILEGES FOR ROLE agro_owner IN SCHEMA engine
     GRANT SELECT ON TABLES TO agro_app;
 
--- Python: engine şemasında her şey, app şemasını yalnızca okur
+-- Python: everything in the engine schema, read-only on the app schema
 ALTER DEFAULT PRIVILEGES FOR ROLE agro_owner IN SCHEMA engine
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO agro_engine;
 ALTER DEFAULT PRIVILEGES FOR ROLE agro_owner IN SCHEMA engine

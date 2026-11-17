@@ -1,4 +1,4 @@
-"""Piksel bazında fenoloji: her 10 m piksel için yeşerme, zirve ve sararma günü."""
+"""Per-pixel phenology: green-up, peak and yellowing day for each 10 m pixel."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -14,8 +14,8 @@ PHASES = ("yeşerme", "zirve", "sararma")
 
 
 def _crossing(t, y, i_from, step, thr):
-    """i_from'dan step yönünde ilerleyip y'nin thr altına indiği ilk aralığı bulur,
-    geçiş gününü doğrusal olarak hesaplar. Bulamazsa NaN."""
+    """Starting from i_from and moving in direction step, finds the first interval where y falls below thr,
+    and computes the crossing day linearly. NaN if not found."""
     i = i_from
     while 0 <= i + step < len(y):
         j = i + step
@@ -27,10 +27,10 @@ def _crossing(t, y, i_from, step, thr):
 
 def pixel_phenology(t, y, frac: float = PHENO_FRACTION, min_obs: int = PHENO_MIN_OBS,
                     dip: float = PHENO_DIP):
-    """Tek pikselin NDVI serisinden (yeşerme, zirve, sararma) günleri (ordinal, float).
-    Yeşerme: zirveden geriye giderken NDVI'ın taban ile zirve arasındaki `frac` seviyesinin
-    altına indiği an. Sararma: zirveden sonra aynı seviyenin altına ilk indiği an.
-    Komşularının ikisinden de `dip` kadar düşük tekil gözlemler (bulut kalıntısı) atılır."""
+    """The (green-up, peak, yellowing) days (ordinal, float) from a single pixel's NDVI series.
+    Green-up: the moment, going back from the peak, that NDVI falls below the `frac` level between the baseline and the peak.
+    Yellowing: the first moment after the peak that it falls below the same level.
+    Single observations that are lower by `dip` than both neighbours (cloud residue) are discarded."""
     t, y = np.asarray(t, float), np.asarray(y, float)
     if len(y) >= 3:
         keep = np.ones(len(y), bool)
@@ -40,7 +40,7 @@ def pixel_phenology(t, y, frac: float = PHENO_FRACTION, min_obs: int = PHENO_MIN
         t, y = t[keep], y[keep]
     if len(y) < min_obs:
         return np.nan, np.nan, np.nan
-    ys = y.copy()  # 3'lü hareketli medyan: zirveyi tek bir gürültülü gözlem belirlemesin
+    ys = y.copy()  # 3-point moving median: so that a single noisy observation does not determine the peak
     for k in range(1, len(y) - 1):
         ys[k] = np.median(y[k - 1:k + 2])
     ip = int(np.argmax(ys))
@@ -56,7 +56,7 @@ def pixel_phenology(t, y, frac: float = PHENO_FRACTION, min_obs: int = PHENO_MIN
 
 
 def phenology_maps(cube: Cube, mask, exclude=()) -> np.ndarray:
-    """(3, H, W) dizi: tarla içindeki her piksel için yeşerme, zirve, sararma günü (ordinal)."""
+    """(3, H, W) array: green-up, peak, yellowing day (ordinal) for each pixel inside the field."""
     days, stack, valid = [], [], []
     for i, d in enumerate(cube.days):
         if d in exclude:
@@ -77,9 +77,9 @@ def phenology_maps(cube: Cube, mask, exclude=()) -> np.ndarray:
 @dataclass
 class PhenologySummary:
     pixels: int
-    medians: list[float]            # ordinal gün, PHASES sırasıyla (NaN = bulunamadı)
+    medians: list[float]            # ordinal day, in PHASES order (NaN = not found)
     found_frac: list[float]
-    early_frac: float | None = None  # sararması medyandan `threshold` gün erken olan alan
+    early_frac: float | None = None  # area whose yellowing is `threshold` days earlier than the median
     late_frac: float | None = None
     sen_p10_days: float | None = None
     sen_p90_days: float | None = None

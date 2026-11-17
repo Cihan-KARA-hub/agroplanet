@@ -8,7 +8,7 @@ interface Props {
   onSelect?: (field: Field) => void
 }
 
-/** Tarla sınırlarını çizer; üzerine gelince adı, tıklayınca seçim. */
+/** Draws the field boundaries; the name on hover, selection on click. */
 export function FieldsLayer({ fields, selectedId, onSelect }: Props) {
   return (
     <>

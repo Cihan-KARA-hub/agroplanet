@@ -3,7 +3,7 @@ import { formatDate, formatNumber } from '../../labels'
 
 type Rec = NonNullable<SeasonAnalysis['recommendation']>
 
-/** Worker öneriyi kod ve sayı olarak yazar; cümleyi burada kuruyoruz. */
+/** The worker writes the recommendation as a code and numbers; we build the sentence here. */
 export function recommendationText(r: Rec): { title: string; detail: string; tone: 'good' | 'warn' | 'neutral' } {
   const deficit = `Kökteki su açığı ${formatNumber(r.drMm)} mm, stres eşiği ${formatNumber(r.rawMm)} mm.`
   switch (r.reason) {

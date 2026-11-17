@@ -13,7 +13,7 @@ interface Props {
   onCancel: () => void
 }
 
-/** Sezon aç / düzenle. Düzenlemede ürün değiştirilemez (sunucu kuralı). */
+/** Open / edit a season. The crop cannot be changed when editing (a server rule). */
 export function SeasonForm({ initial, busy, error, onSubmit, onCancel }: Props) {
   const [crop, setCrop] = useState<Crop | null>(initial?.crop ?? null)
   const [plantingDate, setPlantingDate] = useState(initial?.plantingDate ?? '')

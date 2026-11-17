@@ -3,7 +3,7 @@ import { DISEASE_LABELS, dayToTime, formatShortDate } from '../../labels'
 
 const DAY = 86_400_000
 
-/** Hastalık riski şeritleri: turuncu = orta, kırmızı = yüksek risk (son 14 günde uygun gün sayısı). */
+/** Disease risk strips: orange = medium, red = high risk (number of suitable days in the last 14 days). */
 export function DiseaseStrips({ disease, window }: Pick<SeasonAnalysis, 'disease' | 'window'>) {
   const from = dayToTime(window.from)
   const span = dayToTime(window.to) - from + DAY

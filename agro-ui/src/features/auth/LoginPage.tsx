@@ -6,8 +6,8 @@ import { useSubmit } from '../../hooks/useSubmit'
 import { Card, ErrorBox } from '../../components/ui'
 
 /**
- * GEÇİCİ giriş ekranı: kimlik doğrulama yokken kullanıcı numarasıyla girilir ya da yeni
- * kullanıcı oluşturulur. Spring Security gelince e-posta/şifre girişiyle değişecek.
+ * TEMPORARY login screen: while there is no authentication, sign in with a user number or create a new
+ * user. It will be replaced by e-mail/password login when Spring Security arrives.
  */
 export function LoginPage() {
   const { userId, signIn } = useCurrentUser()
@@ -19,7 +19,7 @@ export function LoginPage() {
 
   async function enter(e: FormEvent) {
     e.preventDefault()
-    // girmeden önce kullanıcının var olduğunu doğrula
+    // verify that the user exists before signing in
     const user = await existing.run(() => usersApi.find(Number(id)))
     if (user) signIn(user.id)
   }

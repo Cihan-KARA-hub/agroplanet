@@ -1,32 +1,32 @@
 # agro-engine
 
-Tarla bazında sulama önerisi, Sentinel-2 / Sentinel-1 uydu analizi ve hastalık riski.
+Per-field irrigation recommendation, Sentinel-2 / Sentinel-1 satellite analysis and disease risk.
 
-## Kurulum
+## Installation
 
 ```
 py -m pip install -e .[radar]
 ```
 
-Sulama ve hastalık modülleri yalnızca Python standart kütüphanesiyle çalışır;
-uydu ve radar için `[uydu]` / `[radar]` ekleri gerekir.
+The irrigation and disease modules run with the Python standard library only;
+satellite and radar need the `[uydu]` / `[radar]` extras.
 
-## Komutlar
+## Commands
 
-Hepsi tek giriş noktasından çalışır: `py -m agro_engine <komut> ...`
-(kurulumdan sonra kısaca `agro <komut> ...`). Her komutun seçenekleri için `--help`.
+All of them run from a single entry point: `py -m agro_engine <command> ...`
+(after installation, simply `agro <command> ...`). Use `--help` for each command's options.
 
-| Komut | Ne yapar |
+| Command | What it does |
 | --- | --- |
-| `sulama` | Geçmiş sezonu su dengesiyle oynatır: gerçek sulamalar ve modelin önerisi yan yana, tahmini verim |
-| `hastalik` | Saatlik hava verisinden sarı pas, kahverengi pas, septorya, arpa yaprak lekeleri, başak yanıklığı riski |
-| `uydu seri` | Sentinel-2 NDVI / NDRE / NDMI zaman serisi; pus ve kar otomatik ayıklanır, ani düşüşler sınıflanır |
-| `uydu hasar` | Olay öncesi / sonrası NDVI karşılaştırması (dolu, sel, don) |
-| `uydu goruntu` | Her tarih için NDVI / NDRE / NDMI haritaları, özet sayfaları ve animasyon |
-| `uydu fenoloji` | Her 10 m piksel için yeşerme ve sararma tarihi haritası |
-| `radar` | Sentinel-1 ıslaklık serisi; ıslanmaları yağmur / sulama adayı olarak ayırır |
+| `sulama` | Replays a past season with the water balance: actual irrigations and the model's recommendation side by side, estimated yield |
+| `hastalik` | Risk of yellow rust, brown rust, septoria, barley leaf blotches and fusarium head blight from hourly weather data |
+| `uydu seri` | Sentinel-2 NDVI / NDRE / NDMI time series; haze and snow are removed automatically, sudden drops are classified |
+| `uydu hasar` | Before / after NDVI comparison of an event (hail, flood, frost) |
+| `uydu goruntu` | NDVI / NDRE / NDMI maps for every date, summary pages and an animation |
+| `uydu fenoloji` | Green-up and yellowing date map for every 10 m pixel |
+| `radar` | Sentinel-1 wetness series; separates wetting events into rain / irrigation candidates |
 
-### Örnekler
+### Examples
 
 ```
 py -m agro_engine sulama --lat 40.761196 --lon 35.478364 --crop aycicegi --planting 2026-04-04 --end 2026-08-15 --soil kumlu_tin --method salma --irrigations sulamalar.csv --normal-yield 400
@@ -41,38 +41,38 @@ py -m agro_engine hastalik --lat 40.7554 --lon 35.4852 --crop bugday --start 202
 py -m agro_engine radar --geojson sogan.geojson --start 2026-03-01 --end 2026-10-15 --out ciktilar/radar/sogan_radar
 ```
 
-`--cevrimdisi`: internete çıkmadan yalnızca önbellekteki görüntülerle çalışır
-(`.uydu_onbellek/`, `.radar_onbellek/`). İlk çalıştırmada görüntüler indirilir, sonrakiler önbellekten gelir.
+`--cevrimdisi` (offline): works only with the images in the cache, without going online
+(`.uydu_onbellek/`, `.radar_onbellek/`). Images are downloaded on the first run; later runs use the cache.
 
-**Tarla sınırı:** [geojson.io](https://geojson.io) üzerinde tarlayı çiz, "Save → GeoJSON" ile kaydet,
-`--geojson` ile ver. Sınır verilmezse `--lat --lon` etrafında daire kullanılır.
+**Field boundary:** draw the field on [geojson.io](https://geojson.io), save it with "Save → GeoJSON" and
+pass it with `--geojson`. If no boundary is given, a circle around `--lat --lon` is used.
 
-**Girdi dosyaları:** `sulamalar.csv` (`tarih,mm`: tarlaya verilen brüt su), `kayitlar.csv`
-(her tarla ve yıl için ekim, hasat, verim, olaylar; modeli doğrulamak için gereken gerçek).
+**Input files:** `sulamalar.csv` (`tarih,mm`: gross water applied to the field), `kayitlar.csv`
+(sowing, harvest, yield and events for each field and year; the ground truth needed to validate the model).
 
-## Kod yapısı
+## Code structure
 
-### Veri akışı
+### Data flow
 
-Mor kutular dış kaynaklar, yeşil kutular paketler. Bütün komutlar sonuçlarını `ciktilar/` altına
-csv, png, gif ve tif olarak yazar.
+Purple boxes are external sources, green boxes are packages. All commands write their results under `ciktilar/`
+as csv, png, gif and tif.
 
 ```mermaid
 flowchart TB
-    GJ[tarla.geojson] --> F[field<br/>geometri, maske]
+    GJ[field.geojson] --> F[field<br/>geometry, mask]
     S2[Sentinel-2<br/>Earth Search] --> O
     S1[Sentinel-1 RTC<br/>Planetary Computer] --> R
-    OM[Open-Meteo<br/>hava, tahmin] --> W[weather]
+    OM[Open-Meteo<br/>weather, forecast] --> W[weather]
     CSV[sulamalar.csv<br/>kayitlar.csv] --> A
 
-    F --> O[optical<br/>indeksler, pus, seri,<br/>düşüş, hasar, fenoloji]
-    F --> R[radar<br/>ıslaklık, yağmur / sulama]
-    W -. yağış .-> R
-    W --> D[disease<br/>hastalık riski]
+    F --> O[optical<br/>indices, haze, series,<br/>drops, damage, phenology]
+    F --> R[radar<br/>wetness, rain / irrigation]
+    W -. rainfall .-> R
+    W --> D[disease<br/>disease risk]
     W --> A[analysis<br/>backtest, NDVI→Kc]
-    O -- çiçeklenme --> D
+    O -- flowering --> D
     O -- NDVI --> A
-    A --> C[core<br/>ET0, su dengesi, karar, verim]
+    A --> C[core<br/>ET0, water balance, decision, yield]
 
     classDef src fill:#eef,stroke:#88a
     classDef mod fill:#efe,stroke:#7a7
@@ -80,15 +80,15 @@ flowchart TB
     class F,O,R,W,D,A,C mod
 ```
 
-### Katmanlar
+### Layers
 
 ```mermaid
 flowchart TB
-    CLI["cli/ — komut satırı<br/>sulama · hastalik · uydu · radar"]
-    IO["fileio.py — CSV · report/ — grafik ve haritalar"]
-    DOM["optical/ · radar/ · disease/ · analysis/<br/>dataclass sonuçlar, NumPy"]
-    CORE["core/ — saf hesap · field/ — geometri"]
-    EXT["weather/ · optical/stac, cache · radar/stac, cache<br/>dış kaynaklar ve önbellek"]
+    CLI["cli/ — command line<br/>sulama · hastalik · uydu · radar"]
+    IO["fileio.py — CSV · report/ — charts and maps"]
+    DOM["optical/ · radar/ · disease/ · analysis/<br/>dataclass results, NumPy"]
+    CORE["core/ — pure computation · field/ — geometry"]
+    EXT["weather/ · optical/stac, cache · radar/stac, cache<br/>external sources and cache"]
     CFG["config.py · errors.py · reporting.py"]
 
     CLI --> IO
@@ -100,72 +100,72 @@ flowchart TB
     DOM -.-> CFG
 ```
 
-Oklar "kullanır" anlamında. Alt katmanlar üst katmanları bilmez: `optical` ya da `core`
-hiçbir zaman `cli`, `fileio` veya `report` içe aktarmaz. Servis katmanı (FastAPI)
-`cli`'nin yerine geçecek ve aynı alt katmanları kullanacak.
+Arrows mean "uses". Lower layers know nothing about upper layers: `optical` or `core`
+never import `cli`, `fileio` or `report`. The service layer (FastAPI) will replace
+`cli` and use the same lower layers.
 
-### Klasörler
+### Folders
 
 ```
 agro_engine/
-  config.py    bütün eşikler ve sabitler (pus, düşüş, NDVI->Kc, radar...) tek yerde
-  core/        FAO-56 ET0, ürün ve toprak parametreleri, su dengesi, sulama kararı, verim
-  weather/     Open-Meteo istemcisi
-  field/       tarla geometrisi, UTM, 10 m ızgara, tarla maskesi (S2 ve S1 ortak)
-  optical/     Sentinel-2: stac, cache, indices, quality (pus), series, events (düşüş),
-               damage, phenology, scene (tarla için veri hazırlığı)
-  radar/       Sentinel-1: stac, cache, series (ıslanma, yağmur/sulama ayrımı)
-  disease/     hastalık kuralları
-  analysis/    geriye dönük sezon testi, NDVI'dan Kc
-  report/      grafikler ve haritalar (matplotlib yalnızca burada)
-  fileio.py    CSV okuma/yazma (sütun adları Türkçe)
-  cli/         komut satırı
+  config.py    all thresholds and constants (haze, drop, NDVI->Kc, radar...) in one place
+  core/        FAO-56 ET0, crop and soil parameters, water balance, irrigation decision, yield
+  weather/     Open-Meteo client
+  field/       field geometry, UTM, 10 m grid, field mask (shared by S2 and S1)
+  optical/     Sentinel-2: stac, cache, indices, quality (haze), series, events (drops),
+               damage, phenology, scene (data preparation for a field)
+  radar/       Sentinel-1: stac, cache, series (wetting, rain/irrigation separation)
+  disease/     disease rules
+  analysis/    retrospective season test, Kc from NDVI
+  report/      charts and maps (matplotlib only here)
+  fileio.py    CSV reading/writing (column names are Turkish)
+  cli/         command line
 ```
 
-Kurallar:
-- `core`, `optical`, `radar`, `disease`, `analysis` dosya, CSV ya da grafik bilmez; NumPy dizileri
-  ve dataclass'larla çalışır (`Observation`, `DropEvent`, `RadarObservation`, `DiseaseResult`...).
-  Servis katmanı (FastAPI) doğrudan bunları çağıracak.
-- Beklenen hatalar `AgroError` olarak yükselir; komut satırı mesajı yazar, servis 4xx döner.
-- İlerleme ve bilgi mesajları `Reporter` üzerinden gider (komut satırında ekrana, serviste log'a).
-- Kodda İngilizce isimler, kullanıcının gördüğü metinlerde Türkçe.
+Rules:
+- `core`, `optical`, `radar`, `disease`, `analysis` know nothing about files, CSV or charts; they work with
+  NumPy arrays and dataclasses (`Observation`, `DropEvent`, `RadarObservation`, `DiseaseResult`...).
+  The service layer (FastAPI) will call them directly.
+- Expected errors are raised as `AgroError`; the command line prints the message, the service returns 4xx.
+- Progress and info messages go through `Reporter` (to the screen on the command line, to the log in the service).
+- English names in code; Turkish in text the user sees.
 
-### Bulut maskesi ve aykırı değer filtresi
+### Cloud mask and outlier filter
 
-Hangi pikselin "temiz" sayılacağı `optical/cloudmask.py` içinde tek yerden seçilir:
-`py -m agro_engine uydu seri ... --maske scl+fmask4` (ya da `config.CLOUD_MASK`). Sağlayıcılar
-`scl` (varsayılan), `fmask4`, `cloudscore`; `+` ile birleşir, `:dN` maskelenen bölgeyi N piksel
-genişletir. `fmask4` ve `cloudscore` bantları önbelleğe `optical.cache.attach_band` ile eklenmeli.
-Pus filtresinden sonra `optical/outliers.py`, bir sonraki temiz görüntüde toparlanan tek günlük
-NDVI çukurlarını ayıklar (`--aykiri-kapali` ile kapanır). Eşikler `config.py` içinde `OUTLIER_*`.
+Which pixels count as "clear" is chosen in a single place, `optical/cloudmask.py`:
+`py -m agro_engine uydu seri ... --maske scl+fmask4` (or `config.CLOUD_MASK`). The providers are
+`scl` (default), `fmask4`, `cloudscore`; they are combined with `+`, and `:dN` dilates the masked area by N pixels.
+The `fmask4` and `cloudscore` bands must be added to the cache with `optical.cache.attach_band`.
+After the haze filter, `optical/outliers.py` removes single-day NDVI dips that recover on the next
+clear image (disabled with `--aykiri-kapali`). The thresholds are `OUTLIER_*` in `config.py`.
 
-## Veritabanı
+## Database
 
-Python worker (cron) sonuçları PostgreSQL + PostGIS'e yazar; [agro-web](../agro-web) (Spring Boot)
-okur ve web sitesine sunar. Şemanın sahibi agro-web: bootstrap betiği, Flyway migration'ları ve
-geliştirme veritabanı (`docker compose`) orada.
+The Python worker (cron) writes results to PostgreSQL + PostGIS; [agro-web](../agro-web) (Spring Boot)
+reads them and serves them to the web site. agro-web owns the schema: the bootstrap script, Flyway migrations and
+the development database (`docker compose`) are there.
 
-- `app` şeması: agro-web yazar, worker okur (kullanıcı, tarla, sezon, sulama, saha olayları).
-- `engine` şeması: worker yazar, agro-web okur (hava, tahmin, uydu ve radar gözlemleri, olaylar,
-  su dengesi, öneriler, hastalık riski, görseller, çalışma durumu).
-- Worker `agro_engine` rolüyle bağlanır; sahiplik rollerle zorunlu.
-- `engine` tablolarındaki değişiklikler burada tasarlanır, agro-web'e yeni bir Flyway
-  migration'ı (`V<n>__...sql`) olarak eklenir.
+- `app` schema: written by agro-web, read by the worker (user, field, season, irrigation, field events).
+- `engine` schema: written by the worker, read by agro-web (weather, forecast, satellite and radar observations, events,
+  water balance, recommendations, disease risk, images, job status).
+- The worker connects with the `agro_engine` role; ownership is enforced by roles.
+- Changes to the `engine` tables are designed here and added to agro-web as a new Flyway
+  migration (`V<n>__...sql`).
 
-## Testler
+## Tests
 
 ```
 py -m unittest discover -s tests
 ```
 
-Uydu ve radar testleri sahte GeoTIFF ve STAC kayıtlarıyla çalışır, ağ gerektirmez.
+The satellite and radar tests run with fake GeoTIFFs and STAC records and need no network.
 
-## Bilinen basitleştirmeler
+## Known simplifications
 
-- Yüzey akışı ve kılcal yükselme sıfır; ET₀'ın %20'sinden az yağış etkisiz.
-- Kışlık tahıllarda donmuş toprak, kar örtüsü ve kış durgunluğu ayrıca modellenmiyor.
-- Verim tahmini sezon toplamı tek katsayıyla yapılıyor (FAO-33); dönem ağırlığı yok.
-- Hastalık kuralları literatür eşiklerinin basitleştirilmiş hâli; yerel gözlemle kalibre edilmeli.
-- Düşüş sınıflandırması tarla ortalamasına bakıyor; bütün tarlada aynı anda olan hızlı sararmayı
-  "hasar olabilir" diye işaretleyebiliyor (fenoloji haritasıyla birleştirilecek).
-- Open-Meteo'nun ticari kullanım koşulları ürün satılmadan önce teyit edilmeli.
+- Surface runoff and capillary rise are zero; rainfall below 20% of ET₀ is treated as ineffective.
+- Frozen soil, snow cover and winter dormancy are not modelled separately for winter cereals.
+- Yield is estimated from the season total with a single coefficient (FAO-33); there is no stage weighting.
+- The disease rules are simplified versions of literature thresholds; they must be calibrated with local observations.
+- The drop classification looks at the field mean; it can flag fast yellowing that happens across the whole field at once
+  as "possible damage" (to be combined with the phenology map).
+- Open-Meteo's commercial-use terms must be confirmed before the product is sold.

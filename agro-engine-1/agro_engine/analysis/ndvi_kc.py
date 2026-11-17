@@ -1,21 +1,21 @@
-"""Uydu NDVI serisinden günlük temel bitki katsayısı Kcb (FAO-56 çift katsayılı yöntem).
+"""Daily basal crop coefficient Kcb from the satellite NDVI series (FAO-56 dual coefficient method).
 
-Uydu yeşilliği bitkinin terlemesini gösterir, topraktan buharlaşmayı göstermez; bu yüzden
-NDVI'dan Kc değil Kcb türetilir, buharlaşma (Ke) su dengesinde ayrıca hesaplanır.
+Satellite greenness shows plant transpiration, not evaporation from the soil; so
+Kcb, not Kc, is derived from NDVI, and evaporation (Ke) is computed separately in the water balance.
 
-Yöntem (Allen ve Pereira 2009, FAO-56'nın örtü oranından Kcb yaklaşımı):
+Method (Allen and Pereira 2009, the Kcb-from-cover-fraction approach of FAO-56):
 
     fc  = (NDVI - NDVI_toprak) / (NDVI_tam - NDVI_toprak)          [0, 1]
-    Kd  = min(1, ML · fc, fc^(1 / (1 + h)))                          yoğunluk katsayısı
-    h   = o günkü bitki boyu ≈ olgun boy · fc
+    Kd  = min(1, ML · fc, fc^(1 / (1 + h)))                          density coefficient
+    h   = plant height on that day ≈ mature height · fc
     Kcb = Kc_min + Kd · (Kcb_tam - Kc_min)
 
-ML = 1.5–2.0: tam örtüye varmadan önce yaprak alanının terlemeyi taşıma oranı.
-Kcb_tam: tam örtüde Kcb (tablodaki Kcb_mid, iklim düzeltmeli). Böylece seyrek ekilmiş,
-geç gelişen, dolu yemiş ya da sararan bir tarlada Kcb tablodaki "ideal tarla"nın altına iner.
+ML = 1.5–2.0: the fraction of leaf area carrying transpiration before full cover is reached.
+Kcb_full: Kcb at full cover (the table's Kcb_mid, climate-adjusted). This way, in a sparsely sown,
+late-developing, hail-damaged or yellowing field, Kcb falls below the table's "ideal field".
 
-Gözlemler arası doğrusal interpolasyon yapılır. Bir günün en yakın uydu gözlemine uzaklığı
-`max_gap_days`'i aşarsa o gün tablo Kcb'si kullanılır.
+Linear interpolation is done between observations. If a day's distance to the nearest satellite observation
+exceeds `max_gap_days`, the table Kcb is used for that day.
 """
 from __future__ import annotations
 
@@ -29,10 +29,10 @@ MAX_GAP_DAYS = KC_MAX_GAP_DAYS
 
 def drop_cloud_dips(obs: list[tuple[date, float]], dip: float = CLOUD_DIP,
                     window_days: int = CLOUD_DIP_WINDOW) -> list[tuple[date, float]]:
-    """Bulut maskesinden kaçan tekil düşüşleri atar: bir gözlem hem önceki
-    hem sonraki gözlemden `dip` kadar düşükse ve ikisi de `window_days`
-    içindeyse (yani kısa sürede geri toparlanıyorsa) şüphelidir.
-    Kalıcı düşüşler (hasat, dolu) korunur, çünkü sonrasında toparlanma yoktur."""
+    """Discards single dips that escaped the cloud mask: an observation is suspect if it is lower by `dip`
+    than both the previous and the next observation and both are within
+    `window_days` (i.e. it recovers in a short time).
+    Permanent drops (harvest, hail) are kept, because there is no recovery afterwards."""
     if len(obs) < 3:
         return list(obs)
     keep = [obs[0]]
@@ -48,7 +48,7 @@ def drop_cloud_dips(obs: list[tuple[date, float]], dip: float = CLOUD_DIP,
 
 def interpolate_daily(obs: list[tuple[date, float]], start: date, end: date,
                       max_gap_days: int = MAX_GAP_DAYS) -> dict[date, float]:
-    """Gözlemler arası doğrusal; serinin dışında ya da uzun boşlukta değer yok."""
+    """Linear between observations; no value outside the series or across a long gap."""
     out: dict[date, float] = {}
     if not obs:
         return out
@@ -67,14 +67,14 @@ def interpolate_daily(obs: list[tuple[date, float]], start: date, end: date,
     return out
 
 
-#: Yoğunluk katsayısındaki ML (Allen ve Pereira 2009: 1.5–2.0).
+#: ML in the density coefficient (Allen and Pereira 2009: 1.5–2.0).
 ML = 2.0
 
 
 def ndvi_to_kcb(ndvi: float, crop: Crop,
                 ndvi_soil: float = NDVI_SOIL, ndvi_full: float = NDVI_FULL) -> float:
     fc = min(1.0, max(0.0, (ndvi - ndvi_soil) / (ndvi_full - ndvi_soil)))
-    # h: o günkü bitki boyu (genç bitki kısa); örtüyle birlikte büyüdüğü varsayılır
+    # h: plant height on that day (young plants are short); assumed to grow with the canopy
     h = max(0.05, crop.height_m * fc)
     kd = min(1.0, ML * fc, fc ** (1 / (1 + h))) if fc > 0 else 0.0
     return KC_MIN + kd * (crop.kcb_mid - KC_MIN)
@@ -82,8 +82,8 @@ def ndvi_to_kcb(ndvi: float, crop: Crop,
 
 def kcb_series(obs: list[tuple[date, float]], crop: Crop, planting: date, end: date,
                clean: bool = True, **kw) -> dict[date, float]:
-    """Sezon içindeki her gün için NDVI tabanlı Kcb; veri olmayan günler eksik.
-    `crop` iklim düzeltmesi yapılmış ürün olmalı (Kcb_tam = Kcb_mid)."""
+    """NDVI-based Kcb for each day in the season; days without data are missing.
+    `crop` must be a crop with climate adjustment applied (Kcb_full = Kcb_mid)."""
     if clean:
         obs = drop_cloud_dips(obs)
     daily = interpolate_daily(obs, planting, end, kw.pop("max_gap_days", MAX_GAP_DAYS))
@@ -95,17 +95,17 @@ def kcb_series(obs: list[tuple[date, float]], crop: Crop, planting: date, end: d
     return out
 
 
-#: Tahmin günlerinde uydu/tablo oranının sınırları (tek bir kötü gözlem öneriyi uçurmasın).
+#: Bounds on the satellite/table ratio on forecast days (so that a single bad observation cannot blow up the recommendation).
 FORECAST_RATIO_RANGE = (0.3, 1.5)
 
 
 def forecast_kcb(crop: Crop, planting: date, last_day: date, last_kcb: float,
                  days: list[date]) -> dict[date, float]:
-    """Tahmin günleri için Kcb: son gerçek günün uydu Kcb'sinin tablo Kcb'sine oranı korunur.
+    """Kcb for forecast days: keeps the ratio of the last real day's satellite Kcb to the table Kcb.
 
-    Geçmiş günler uydudan gelen Kcb ile hesaplanırken tahmin günlerinde tabloya geçmek,
-    öneriyi bir anda farklı bir tarla varsayar hâle getirir (seyrek bir tarlada ihtiyaç
-    birden artar). Oranı taşımak tarlanın kendi durumunu korur, tablonun eğrisini izler.
+    Computing past days with the satellite Kcb and switching to the table on forecast days
+    would suddenly make the recommendation assume a different field (the demand of a sparse field
+    would jump). Carrying the ratio keeps the field's own condition and follows the table's curve.
     """
     base = kcb_on_day(crop, days_after_planting(last_day, planting))
     lo, hi = FORECAST_RATIO_RANGE

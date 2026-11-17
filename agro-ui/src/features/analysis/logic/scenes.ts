@@ -2,14 +2,14 @@ import type { AnalysisImage, OpticalPoint } from '../../../api/types'
 
 export type MapLayer = 'ndvi_map' | 'ndre_map' | 'ndmi_map' | 'lai_map' | 'cab_map'
 
-/** Zaman şeridindeki bir uydu geçişi: net (haritası var) ya da bulutlu/puslu. */
+/** A satellite pass on the timeline: clear (has a map) or cloudy/hazy. */
 export interface Pass {
   day: string
   clear: boolean
   point: OpticalPoint
 }
 
-/** Pencere içindeki bütün geçişler; harita olan günler "net" sayılır. */
+/** All passes within the window; days that have a map count as "clear". */
 export function passes(optical: OpticalPoint[], images: AnalysisImage[], layer: MapLayer): Pass[] {
   const withImage = new Set(images.filter((i) => i.kind === layer && i.day).map((i) => i.day as string))
   return optical.map((p) => ({ day: p.day, clear: p.ndvi != null && withImage.has(p.day), point: p }))
@@ -19,7 +19,7 @@ export function clearDays(ps: Pass[]): string[] {
   return ps.filter((p) => p.clear).map((p) => p.day)
 }
 
-/** Hedef güne en yakın net gün (hedef yoksa en sonuncusu). */
+/** The clear day nearest to the target day (the latest if there is no target). */
 export function nearestDay(days: string[], target: string | null): string | null {
   if (days.length === 0) return null
   if (!target) return days[days.length - 1]
@@ -27,7 +27,7 @@ export function nearestDay(days: string[], target: string | null): string | null
   return days.reduce((best, d) => (Math.abs(Date.parse(d) - t) < Math.abs(Date.parse(best) - t) ? d : best))
 }
 
-/** Bir önceki / sonraki net gün; uçtaysa aynı gün. */
+/** The previous / next clear day; the same day if at the end. */
 export function stepDay(days: string[], current: string | null, dir: -1 | 1): string | null {
   if (days.length === 0) return null
   const cur = nearestDay(days, current)!
@@ -35,7 +35,7 @@ export function stepDay(days: string[], current: string | null, dir: -1 | 1): st
   return days[Math.min(days.length - 1, Math.max(0, i))]
 }
 
-/** Karşılaştırma için varsayılan ikinci gün: yaklaşık bir ay önceki net gün. */
+/** Default second day for comparison: the clear day about a month earlier. */
 export function defaultCompareDay(days: string[], day: string | null): string | null {
   if (!day) return null
   const target = new Date(Date.parse(day) - 30 * 86_400_000).toISOString().slice(0, 10)
@@ -44,8 +44,8 @@ export function defaultCompareDay(days: string[], day: string | null): string | 
 }
 
 /**
- * Bir değeri sezonun kendi zirvesine göre anlatır ("sezon zirvesinin %62'si"). Mutlak eşikler
- * (ör. "NDVI 0.6 = yoğun yeşil") bölgeye ve ürüne kalibre edilmediği için kullanılmaz.
+ * Describes a value relative to the season's own peak ("62% of the season peak"). Absolute thresholds
+ * (e.g. "NDVI 0.6 = dense green") are not used because they are not calibrated to the region and crop.
  */
 export function relativeToPeak(v: number | null | undefined, series: (number | null)[]): string | null {
   const vals = series.filter((x): x is number => x != null)
@@ -55,7 +55,7 @@ export function relativeToPeak(v: number | null | undefined, series: (number | n
   return `sezon zirvesinin %${Math.round((100 * v) / peak)}'i`
 }
 
-/** worker'daki RdYlGn ölçeğiyle aynı renkler (0–1). */
+/** the same colours (0–1) as the RdYlGn scale in the worker. */
 const RDYLGN = ['#a50026', '#fdae61', '#ffffbf', '#a6d96a', '#006837']
 
 export function ndviColor(v: number | null): string {

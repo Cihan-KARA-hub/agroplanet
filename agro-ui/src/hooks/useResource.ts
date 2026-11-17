@@ -8,8 +8,8 @@ export interface Resource<T> {
 }
 
 /**
- * Bir veriyi yükler; bağımlılıklar değişince yeniden yükler. Bileşen kapanırsa geç gelen
- * cevap yok sayılır. `reload` kayıt ekleme/silme sonrası listeyi tazelemek için.
+ * Loads a piece of data; reloads when the dependencies change. If the component closes, a late
+ * response is ignored. `reload` is for refreshing the list after adding/deleting a record.
  */
 export function useResource<T>(loader: () => Promise<T>, deps: unknown[]): Resource<T> {
   const [data, setData] = useState<T | null>(null)

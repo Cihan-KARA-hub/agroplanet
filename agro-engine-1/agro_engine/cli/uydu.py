@@ -1,21 +1,21 @@
 """py -m agro_engine uydu <komut>: Sentinel-2 analizleri.
 
-  seri      Sezon boyunca NDVI (yeşillik), NDRE (klorofil) ve NDMI (su içeriği) serisi.
-            Pus, ince bulut ve kar (AOT / mavi bant) olan tarihler otomatik atlanır.
-            Çıktı: <out>.csv (sulama --ndvi-csv ile kullanılır) ve <out>.png
-  hasar     NDVI'ın ani düştüğü dönemi bulur (ya da --olay / --once --sonra ile verilen
-            tarihleri kullanır), öncesi ve sonrasını piksel piksel karşılaştırır.
-  goruntu   Her bulutsuz tarih için NDVI / NDRE / NDMI haritaları, özet ve animasyon.
-  fenoloji  Her 10 m piksel için yeşerme ve sararma tarihi; tarlanın hangi kısmının
-            erken kuruduğunu haritalar.
+  seri      NDVI (greenness), NDRE (chlorophyll) and NDMI (water content) series over the season.
+            Dates with haze, thin cloud and snow (AOT / blue band) are skipped automatically.
+            Output: <out>.csv (used with sulama --ndvi-csv) and <out>.png
+  hasar     Finds the period where NDVI drops suddenly (or uses the dates given with --olay / --once --sonra),
+            and compares before and after pixel by pixel.
+  goruntu   NDVI / NDRE / NDMI maps for every cloud-free date, a summary and an animation.
+  fenoloji  Green-up and yellowing date for every 10 m pixel; maps which part of the field
+            dried out early.
 
-Örnekler:
+Examples:
     py -m agro_engine uydu seri --geojson bugday.geojson --start 2025-10-15 --end 2026-07-31 --out ciktilar/uydu_seri/bugday_seri
     py -m agro_engine uydu hasar --geojson tarla2.geojson --once 2026-05-27 --sonra 2026-06-06
     py -m agro_engine uydu fenoloji --geojson bugday2.geojson --start 2025-10-15 --end 2026-07-31 --cevrimdisi
 
-Tarla sınırı: geojson.io'da tarlayı çizip "Save > GeoJSON" ile kaydet ve --geojson ile ver.
-Sınır verilmezse --lat/--lon etrafında --radius (varsayılan 30 m) yarıçaplı daire kullanılır.
+Field boundary: draw the field on geojson.io, save it with "Save > GeoJSON" and pass it with --geojson.
+If no boundary is given, a circle of radius --radius (default 30 m) around --lat/--lon is used.
 Kurulum: py -m pip install pystac-client odc-stac rasterio pyproj shapely matplotlib pillow
 """
 from __future__ import annotations

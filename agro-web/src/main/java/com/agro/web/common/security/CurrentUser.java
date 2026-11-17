@@ -1,8 +1,8 @@
 package com.agro.web.common.security;
 
 /**
- * İsteği yapan kullanıcının kimliği. Servisler kimliğin nereden geldiğini bilmez;
- * kimlik doğrulama (Spring Security) eklendiğinde yalnızca bu arayüzün uygulaması değişir.
+ * The identity of the user making the request. Services do not know where the identity comes from;
+ * when authentication (Spring Security) is added only the implementation of this interface changes.
  */
 public interface CurrentUser {
 

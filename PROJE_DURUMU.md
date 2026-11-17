@@ -1,131 +1,131 @@
-# Proje durumu: Tarla Takip (agro-engine)
+# Project status: Tarla Takip (agro-engine)
 
-Son güncelleme: 16 Kasım 2026. Yeni bir sohbette "PROJE_DURUMU.md'yi oku, oradan devam edelim" de.
+Last updated: 16 November 2026. In a new chat, say "read PROJE_DURUMU.md and let's continue from there".
 
-## Ürün
+## Product
 
-Çiftçiye tarla bazında günlük rapor: yaklaşan hava, tarlanın durumu (uydu, radar), sulama önerisi,
-hastalık riski. Geçmiş sezonlar aynı analizlerle görülebilir. Test sahası: Cihan'ın Amasya'daki
-tarlaları (buğday, buğday 2, tarla 2, soğan; ayçiçeği tarlasının sınırı henüz yok).
+A daily per-field report for farmers: upcoming weather, field condition (satellite, radar), irrigation
+recommendation, disease risk. Past seasons can be viewed with the same analyses. Test site: Cihan's
+fields in Amasya (wheat, wheat 2, field 2, onion; the sunflower field's boundary is not drawn yet).
 
-## Modüller (bu klasörde)
+## Modules (in this folder)
 
 ```
 Python worker (cron) ──► PostgreSQL + PostGIS ◄── agro-web (Spring Boot) ◄── agro-ui (React)
-        │                 app şeması: agro-web yazar          │
-        │                 engine şeması: worker yazar          │
-        └──────► görsel deposu (PNG) ◄─────────────────────────┘
+        │                 app schema: written by agro-web     │
+        │                 engine schema: written by worker    │
+        └──────► image store (PNG) ◄──────────────────────────┘
 ```
 
-| Klasör | Ne | Çalıştırma |
+| Folder | What | How to run |
 | --- | --- | --- |
-| `agro-engine-1` | Python hesaplama motoru: FAO-56 su dengesi, Sentinel-2 (NDVI/NDRE/NDMI, pus filtresi, düşüş, hasar, fenoloji), Sentinel-1 radar, hastalık riski. CLI + worker | `py -m agro_engine ...` |
-| `agro-web` | Spring Boot 4 REST API, Flyway şeması, geliştirme veritabanı (docker compose) | `docker compose up -d`, `.\mvnw spring-boot:run` |
-| `agro-ui` | React 19 + Vite arayüz | `npm run dev` → http://localhost:5173 |
-| `_eski_surum_2026-10-27`, `_gecici` | eski kod kopyası ve aktarım dosyaları | silinebilir |
+| `agro-engine-1` | Python computation engine: FAO-56 water balance, Sentinel-2 (NDVI/NDRE/NDMI, haze filter, decline, damage, phenology), Sentinel-1 radar, disease risk. CLI + worker | `py -m agro_engine ...` |
+| `agro-web` | Spring Boot 4 REST API, Flyway schema, development database (docker compose) | `docker compose up -d`, `.\mvnw spring-boot:run` |
+| `agro-ui` | React 19 + Vite UI | `npm run dev` → http://localhost:5173 |
+| `_eski_surum_2026-10-27`, `_gecici` | old code copy and transfer files | can be deleted |
 
-## Verilen kararlar
+## Decisions made
 
-- Veritabanında iki şema, iki sahip: `app` (Spring yazar), `engine` (worker yazar); roller
-  (`agro_owner`, `agro_app`, `agro_engine`) ile zorunlu. Bütün migration'lar agro-web'de Flyway.
-- Worker ve Spring birbirini çağırmaz; tek bağlantı veritabanı ve görsel deposu.
-- Her tarlanın tek sahibi (paylaşım sonra). Kimlik doğrulama yok, geçici `X-User-Id` başlığı.
-- Tarla silinmez, arşivlenir. Aynı tarlada sezonlar üst üste binemez; hasatsız sezon açık.
-- Kodda İngilizce isimler, kullanıcının gördüğü her yerde Türkçe. DTO'lar Java record.
-- WhatsApp bildirimi sonraya; şimdilik web sitesi.
-- Kural tabanlı hesaplama; LLM yalnızca yorum/iletişim için (sayı üretmez, ilaç önermez). Sonra
-  etiketlerden öğrenen sınıflandırıcı.
+- Two schemas in the database, two owners: `app` (written by Spring), `engine` (written by the worker);
+  enforced by roles (`agro_owner`, `agro_app`, `agro_engine`). All migrations live in agro-web with Flyway.
+- The worker and Spring never call each other; the only link is the database and the image store.
+- Each field has a single owner (sharing later). No authentication; temporary `X-User-Id` header.
+- Fields are never deleted, only archived. Seasons on the same field cannot overlap; a season without a harvest stays open.
+- English names in code; Turkish everywhere the user sees text (for now). DTOs are Java records.
+- WhatsApp notifications later; web site for now.
+- Rule-based computation; the LLM is only for commentary/communication (it does not produce numbers or
+  recommend pesticides). Later, a classifier that learns from labels.
 
-## Kör testlerden öğrenilenler (2025-26)
+## Lessons from blind tests (2025-26)
 
-- Ayçiçeği: model verim kaybını tuttu (300/400 kg).
-- Buğday: su stresi yok dedi, doğru; kayıp dolu/seyrek bitki/sülük kaynaklı.
-- Tarla 2 dolusu (3 Haziran) NDVI'da olgunlaşmadan ayrılamadı; kontrol tarlası (buğday 2) şart.
-- Buğday 2: hasat ~25–29 Haziran, Eylül başı sürüm ve Mayıs sonu yağmuru (Open-Meteo kaçırdı)
-  radarla doğru bulundu. İlk buğdaydan 8 gün erken sarardı, 13 gün kısa yeşil kaldı; tarla
-  içinde düzgün (bölgesel değil). Gübre şeritleri NDRE'de net.
-- NDVI zirvede doyuyor (0,95); NDRE iki tarlayı 3–4 kat iyi ayırıyor.
-- Pus filtresi 12 Mayıs pusunu (AOT 0,35) ve 20 Aralık karını yakaladı.
-- Soğan: radar yaz boyu düzenli sulamayı ve sulamanın Ağustos sonu kesildiğini gördü; tek tek
-  haftalık sulamaları ayıramadı.
+- Sunflower: the model captured the yield loss (300/400 kg).
+- Wheat: it said there was no water stress, which was correct; the loss came from hail, sparse plants and sunn pest.
+- The field 2 hail event (3 June) could not be separated from ripening in NDVI; a control field (wheat 2) is essential.
+- Wheat 2: harvest ~25–29 June; the early-September tillage and the late-May rain (missed by Open-Meteo)
+  were correctly found with radar. It yellowed 8 days earlier than the first wheat field and stayed green
+  13 days shorter; uniform within the field (not regional). Fertiliser strips are clear in NDRE.
+- NDVI saturates at the peak (0.95); NDRE separates the two fields 3–4 times better.
+- The haze filter caught the 12 May haze (AOT 0.35) and the 20 December snow.
+- Onion: radar saw regular irrigation throughout the summer and that irrigation stopped in late August;
+  it could not separate individual weekly irrigations.
 
-## Durum
+## Status
 
-| Adım | Durum |
+| Step | Status |
 | --- | --- |
-| Python motoru, refaktör, Git | ✅ |
-| Şema, roller, Flyway V1 | ✅ |
-| agro-web: tarla, sezon, sulama, olay CRUD (13 entegrasyon testi) | ✅ |
-| agro-ui: tarla listesi, haritada sınır çizme, sezon/sulama/olay | ✅ |
-| Worker: sezonları işleyip engine şemasına yazma | ✅ (Cihan'ın makinesinde canlı veriyle çalıştırılacak) |
-| agro-web: sezon analizi ucu, görsel ucu | ✅ (Cihan'ın makinesinde canlı veriyle çalıştırılacak) |
-| agro-ui: sezon analiz sayfası (geçmiş sezonlar dahil) | ✅ (Cihan'ın makinesinde canlı veriyle çalıştırılacak) |
-| **Günlük tahmin + öneri ekranı, bildirim** | sıradaki |
-| Kimlik doğrulama, sunucu (Hetzner), MinIO | sonra |
-| SoilGrids, toprak haritası, fotoğrafla hastalık teşhisi | sonra |
+| Python engine, refactor, Git | ✅ |
+| Schema, roles, Flyway V1 | ✅ |
+| agro-web: field, season, irrigation, event CRUD (13 integration tests) | ✅ |
+| agro-ui: field list, boundary drawing on the map, season/irrigation/event | ✅ |
+| Worker: process seasons and write to the engine schema | ✅ (to be run with live data on Cihan's machine) |
+| agro-web: season analysis endpoint, image endpoint | ✅ (to be run with live data on Cihan's machine) |
+| agro-ui: season analysis page (including past seasons) | ✅ (to be run with live data on Cihan's machine) |
+| **Daily forecast + recommendation screen, notifications** | next |
+| Authentication, server (Hetzner), MinIO | later |
+| SoilGrids, soil map, disease diagnosis from photos | later |
 
-## Çalışma notları (Claude için)
+## Working notes (for Claude)
 
-- Kullanıcının klasörü bağlı: `C:\Users\cihan\OneDrive\Masaüstü\agro-engine`. Dosyalar oraya
-  tar + Python ile açılarak yazılıyor; sonrasında md5 ile doğrulanıyor. Aynı aktarım yolunu
-  tekrar kullanmak eski dosyayı yazabiliyor: her teslimde yeni yol.
-- Bu klasörde silme izni yok; eski dosyalar `_eski_surum_*` altına taşınıyor.
-- Claude'un ortamı Maven Central'a, Earth Search'e, Planetary Computer'a ve Open-Meteo'ya erişemiyor.
-  Ağ isteyen komutları Cihan Windows'ta (`py`, `.\mvnw`, `npm`) çalıştırıyor. Java bağımlılıkları
-  `_gecici\libs` üzerinden aktarıldı.
+- The user's folder is connected: `C:\Users\cihan\OneDrive\Masaüstü\agro-engine`. Files are written there
+  by unpacking a tar with Python, then verified with md5. Reusing the same transfer path can write the
+  old file again: use a new path for every delivery.
+- There is no delete permission in this folder; old files are moved under `_eski_surum_*`.
+- Claude's environment cannot reach Maven Central, Earth Search, Planetary Computer or Open-Meteo.
+  Cihan runs commands that need the network on Windows (`py`, `.\mvnw`, `npm`). Java dependencies were
+  transferred through `_gecici\libs`.
 
-## FAO-56 su dengesi (2 Kasım 2026)
+## FAO-56 water balance (2 November 2026)
 
-- Çift katsayılı yöntem: tüketim = (Ks·Kcb + Ke)·ET0. Kcb (terleme) uydu NDVI'ından
-  (Allen ve Pereira 2009 yoğunluk katsayısı), Ke (topraktan buharlaşma) 10 cm'lik yüzey
-  katmanı dengesinden (FAO-56 Bölüm 7, Denk. 69–79). Kök bölgesi Bölüm 8, Denk. 84–88.
-- Kcb_mid/Kcb_end ve Kc_max, sezonun rüzgâr (2 m) ve en düşük nemine göre düzeltilir
-  (Denk. 70, 72). Hava: Open-Meteo wind_speed_10m_mean, relative_humidity_2m_min; desteklenmezse
-  standart iklim (2 m/s, %45).
-- Sezon evreleri hasat/beklenen bitiş tarihine orantılı ölçeklenir.
+- Dual crop coefficient method: consumption = (Ks·Kcb + Ke)·ET0. Kcb (transpiration) comes from satellite
+  NDVI (Allen and Pereira 2009 density coefficient), Ke (evaporation from soil) from the balance of the
+  10 cm surface layer (FAO-56 Chapter 7, Eq. 69–79). Root zone: Chapter 8, Eq. 84–88.
+- Kcb_mid/Kcb_end and Kc_max are adjusted for the season's wind (2 m) and minimum humidity (Eq. 70, 72).
+  Weather: Open-Meteo wind_speed_10m_mean, relative_humidity_2m_min; if unsupported, standard climate
+  (2 m/s, 45%).
+- Season stages are scaled in proportion to the harvest/expected end date.
 - DB: Flyway V2 (weather_daily/forecast_daily u2_ms, rh_min; water_balance_daily kcb, ke,
   evap_mm, de_mm, tew_mm, in_season).
-- Açık karar: ekimde toprak nemi. Şu an ekim günü toprak tarla kapasitesinde varsayılıyor;
-  sonbahar ekiminde gerçekçi değil. Seçenek: hesabı ekimden 2–3 ay önce çıplak toprakla başlatmak.
-- Bilinçli basitleştirmeler: yüzey akışı (RO) ve kılcal yükselme 0; kök büyürken yeni katman
-  tarla kapasitesinde.
+- Open decision: soil moisture at sowing. Currently the soil is assumed to be at field capacity on the
+  sowing day; this is unrealistic for autumn sowing. Option: start the calculation 2–3 months before sowing with bare soil.
+- Deliberate simplifications: surface runoff (RO) and capillary rise are 0; as the roots grow, the new
+  layer starts at field capacity.
 
-## Bitki ve su değerlendirmesi (4 Kasım 2026)
+## Crop and water assessment (4 November 2026)
 
-- Bölge: Amasya–Tokat. Ürünler: buğday, arpa, mısır, ayçiçeği, kanola (eklendi), soğan.
-- ESA Sentinel-2 biyofiziksel modeli (SNAP, Weiss ve Baret 2016) numpy ile:
-  yaprak alanı (LAI), kanopi klorofili ve suyu; yaprak başına klorofil (Cab) ve su (Cw)
-  LAI ≥ 1'de. ESA test vakalarıyla doğrulandı (kanopi suyu ESA'nın test kümesinde yok).
-  Katsayılar: agro_engine/optical/biophys_coeffs (kaynak GPL-3.0 depo; lisans notu orada).
-- Ek bantlar: green, rededge2, rededge3, nir08, swir22; eski önbellekte yalnızca bunlar
-  indirilir. Açılar sahne metadata'sından; yoksa güneş konumu hesabı + yaklaşık bakış.
-- Değerlendirme (analysis/assessment.py): yaprak kaybı / sararma; su = uydu (yaprak suyu +
-  NDMI kalıntısı, tarlanın önceki stressiz günlerine göre) × FAO-56 Ks. Kanola çiçeklenmesi
-  (NDYI), mısır püskülü, ayçiçeği tablası, sararma sonrası, az yaprak dönemlerinde yok.
-- DB: Flyway V3 (optical_obs biyofizik sütunları, engine.assessment, kanola, lai/cab haritaları).
-- Ertelendi: GDD ve bölge referansı; ürüne özel PROSAIL ağı (aşama 2).
-- Kalibrasyon bekleyen: eşikler (config.py ASSESS_*), kanola Kcb/evreler (Tablo 17/11 doğrulanmadı).
+- Region: Amasya–Tokat. Crops: wheat, barley, maize, sunflower, canola (added), onion.
+- The ESA Sentinel-2 biophysical model (SNAP, Weiss and Baret 2016) in numpy:
+  leaf area index (LAI), canopy chlorophyll and water; chlorophyll per leaf (Cab) and water (Cw)
+  where LAI ≥ 1. Validated with the ESA test cases (canopy water is not in ESA's test set).
+  Coefficients: agro_engine/optical/biophys_coeffs (source is a GPL-3.0 repository; licence note there).
+- Extra bands: green, rededge2, rededge3, nir08, swir22; with an old cache only these are downloaded.
+  Angles come from the scene metadata; if missing, a solar position calculation + approximate viewing angle is used.
+- Assessment (analysis/assessment.py): leaf loss / yellowing; water = satellite (leaf water + NDMI
+  residual, relative to the field's own earlier unstressed days) × FAO-56 Ks. Not available for canola
+  flowering (NDYI), maize tassel, sunflower head, post-yellowing, and low-leaf periods.
+- DB: Flyway V3 (optical_obs biophysical columns, engine.assessment, canola, lai/cab maps).
+- Postponed: GDD and regional reference; crop-specific PROSAIL network (stage 2).
+- Awaiting calibration: thresholds (config.py ASSESS_*), canola Kcb/stages (Tables 17/11 not verified).
 
 
-## Bulut maskesi ve aykırı değer filtresi (16 Kasım 2026)
+## Cloud mask and outlier filter (16 November 2026)
 
-Amaç: Tanzanya'daki tek yıllık ürünler (şeker kamışı, mısır vb.) için, bulutlu bölgede maskenin
-tek bir algoritmaya bağlı kalmaması ve kaçan bulutun seriyi bozmaması.
+Goal: for annual crops in Tanzania (sugarcane, maize, etc.), so that in a cloudy region the mask does not
+depend on a single algorithm and a missed cloud does not corrupt the series.
 
-- `optical/cloudmask.py`: değiştirilebilir maske arayüzü. Sağlayıcılar: `scl` (varsayılan,
-  davranış değişmedi), `fmask4`, `cloudscore`. Birleştirme ve genişletme tek metinle:
-  `scl+fmask4` (hepsi temiz demeli), `scl:d1` (1 piksel genişlet), `config.CLOUD_MASK_COMBINE =
-  "majority"` ile çoğunluk. Ayar: `config.CLOUD_MASK` ya da komut satırında `--maske`.
-- `fmask4` ve `cloudscore` yalnızca iskelet: bantları (`fmask`, `cs_cdf`) önbellekte yoksa açık
-  hata verir. Bantlar dışarıda üretilip `optical.cache.attach_band(npz_yolu, "fmask", dizi)` ile günün
-  dosyasına eklenir. Henüz yok: Fmask 4'ü L1C sahnesinde çalıştırma, çıktıyı önbellek ızgarasına
-  yeniden örnekleme, CloudScore+ indirme. Fmask 4'ün lisansını (GERSL; python-fmask GPL-3.0
-  ve Fmask 4'ü uygulamıyor) ticari kullanımdan önce kontrol et.
-- `optical/outliers.py`: bulut ve pus filtresinden sonra, iki komşusundan da belirgin düşük olan
-  ve komşular arası doğrunun altındaki tek günlük çukurları ayıklar (kalıcı düşüşler, yani dolu,
-  hasat, olgunlaşma, korunur). Son gözlem değerlendirilemez. Kapatma: `--aykiri-kapali`.
-- Ölçüm: Amasya önbelleğinde (12 tarla) hiçbir gözlemi ayıklamadı; yapay çukurla tespit: 0,15 →
-  %75, 0,20 → %92, 0,30 → %100. Tanzanya'da eşikler (config.py OUTLIER_*) etiketli görüntüyle
-  ayarlanmalı.
-- Sıradaki: Tanzanya sahnelerinden 20-30 görüntüyü elle etiketleyip SCL, Fmask 4 ve CloudScore+'ı
-  kaçırılan bulut oranına göre karşılaştırmak (literatür bölgeye özel sıralama vermiyor).
+- `optical/cloudmask.py`: a swappable mask interface. Providers: `scl` (default, behaviour unchanged),
+  `fmask4`, `cloudscore`. Combining and dilating in a single string: `scl+fmask4` (all must say clear),
+  `scl:d1` (dilate by 1 pixel), majority voting with `config.CLOUD_MASK_COMBINE = "majority"`. Setting:
+  `config.CLOUD_MASK` or `--maske` on the command line.
+- `fmask4` and `cloudscore` are only skeletons: if their bands (`fmask`, `cs_cdf`) are not in the cache they
+  raise an explicit error. The bands are produced externally and attached to the day's file with
+  `optical.cache.attach_band(npz_path, "fmask", array)`. Not yet done: running Fmask 4 on the L1C scene,
+  resampling the output onto the cache grid, downloading CloudScore+. Check the Fmask 4 licence (GERSL;
+  python-fmask is GPL-3.0 and does not implement Fmask 4) before commercial use.
+- `optical/outliers.py`: after the cloud and haze filter, removes single-day dips that are clearly lower
+  than both neighbours and below the line between the neighbours (permanent drops, i.e. hail, harvest,
+  ripening, are kept). The last observation cannot be assessed. To disable: `--aykiri-kapali`.
+- Measurement: it removed no observation in the Amasya cache (12 fields); detection with an artificial dip:
+  0.15 → 75%, 0.20 → 92%, 0.30 → 100%. In Tanzania the thresholds (config.py OUTLIER_*) must be
+  tuned with labelled images.
+- Next: hand-label 20-30 images from Tanzania scenes and compare SCL, Fmask 4 and CloudScore+ by missed
+  cloud rate (the literature gives no region-specific ranking).

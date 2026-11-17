@@ -1,8 +1,8 @@
-"""Bant dizilerinden yansıma ve indeksler.
+"""Reflectance and indices from band arrays.
 
-NDVI = (NIR - kırmızı) / (NIR + kırmızı)            yeşillik
+NDVI = (NIR - red) / (NIR + red)            greenness
 NDMI = (NIR - SWIR) / (NIR + SWIR)                  bitkideki su
-NDRE = (NIR - kırmızı kenar) / (NIR + kırmızı kenar) klorofil; gür bitkide NDVI kadar doymaz
+NDRE = (NIR - red edge) / (NIR + red edge) chlorophyll; saturates less than NDVI in dense vegetation
 """
 from __future__ import annotations
 
@@ -28,8 +28,8 @@ def _ratio(a, b):
 class SceneIndices:
     ndvi: np.ndarray
     ndmi: np.ndarray
-    ndre: np.ndarray    # bant yoksa (eski önbellek) tamamı NaN
-    valid: np.ndarray   # bulutsuz ve NDVI hesaplanabilen piksel
+    ndre: np.ndarray    # if the band is missing (old cache) everything is NaN
+    valid: np.ndarray   # cloud-free pixel for which NDVI can be computed
 
     @property
     def has_ndre(self) -> bool:
@@ -38,8 +38,8 @@ class SceneIndices:
 
 def scene_indices(bands: dict, offset_dn: float,
                   mask: "cloudmask.CloudMaskProvider | str | None" = None) -> SceneIndices:
-    """`mask`: bulut maskesi sağlayıcısı ya da metni ("scl+fmask4"); None ise varsayılan
-    (config.CLOUD_MASK ya da --maske)."""
+    """`mask`: cloud mask provider or string ("scl+fmask4"); if None the default
+    (config.CLOUD_MASK or --maske)."""
     red, nir, swir = (reflectance(bands[b], offset_dn) for b in ("red", "nir", "swir16"))
     ndvi = _ratio(nir, red)
     ndmi = _ratio(nir, swir)
@@ -52,7 +52,7 @@ def scene_indices(bands: dict, offset_dn: float,
 
 
 def haze_metrics(bands: dict, v: np.ndarray, offset_dn: float):
-    """(tarla medyan mavi yansıma, tarla medyan AOT); bant yoksa None."""
+    """(field median blue reflectance, field median AOT); None if the band is missing."""
     blue = aot = None
     if "blue" in bands and v.any():
         b = reflectance(bands["blue"], offset_dn)[v]
@@ -62,5 +62,5 @@ def haze_metrics(bands: dict, v: np.ndarray, offset_dn: float):
         a = np.asarray(bands["aot"], dtype="float32")[v]
         a = a[a > 0]
         if a.size:
-            aot = float(np.median(a)) / 1000.0  # L2A AOT ölçeği 1/1000
+            aot = float(np.median(a)) / 1000.0  # L2A AOT scale is 1/1000
     return blue, aot

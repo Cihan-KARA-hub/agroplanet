@@ -1,24 +1,24 @@
-"""Günlük su dengesi, FAO-56 çift katsayılı yöntem (Bölüm 7) + kök bölgesi dengesi (Bölüm 8).
+"""Daily water balance, FAO-56 dual coefficient method (Chapter 7) + root zone balance (Chapter 8).
 
-Bitkinin günlük su tüketimi iki parçadır:
+The plant's daily water consumption has two parts:
 
     ETc_adj = (Ks · Kcb + Ke) · ET0                                        (Denk. 80)
 
-    Kcb  bitkinin terlemesi (temel bitki katsayısı; tablo ya da uydu NDVI'ı)
-    Ks   su stresi katsayısı (kök bölgesi kuruyunca terleme azalır)
-    Ke   topraktan buharlaşma: yağmur ya da sulamadan sonra yüksek, yüzey kurudukça düşer
+    Kcb  plant transpiration (basal crop coefficient; table or satellite NDVI)
+    Ks   water stress coefficient (transpiration falls when the root zone dries)
+    Ke   evaporation from the soil: high after rain or irrigation, falls as the surface dries
 
-İki ayrı depo izlenir:
-  - Yüzey katmanı (Ze ≈ 10 cm), açık De: buharlaşmayı belirler            (Denk. 77)
-  - Kök bölgesi (Zr, kökle birlikte büyür), açık Dr: terlemeyi ve sulamayı
+Two separate stores are tracked:
+  - Surface layer (Ze ≈ 10 cm), depletion De: determines evaporation            (Eq. 77)
+  - Root zone (Zr, grows with the roots), depletion Dr: determines transpiration and irrigation
     belirler                                                              (Denk. 85)
 
-Basitleştirmeler (bilinçli):
-  - Yüzey akışı (RO) ve kılcal yükselme (CR) sıfır; yağış olduğu gibi toprağa girer.
-  - Yüzey katmanındaki terleme (Tew) ihmal edilir (FAO-56'da da sığ köklü olmayan
-    ürünlerde ihmal edilebilir).
-  - Kök bölgesi büyürken alttaki yeni toprağın tarla kapasitesinde olduğu varsayılır;
-    bu yüzden Dr büyümeyle değişmez.
+Simplifications (deliberate):
+  - Surface runoff (RO) and capillary rise (CR) are zero; rain enters the soil as it is.
+  - Transpiration from the surface layer (Tew) is neglected (also negligible in FAO-56 for
+    crops that are not shallow-rooted).
+  - As the root zone grows, the new soil below is assumed to be at field capacity;
+    so Dr does not change with growth.
 """
 from __future__ import annotations
 
@@ -35,11 +35,11 @@ class DayInput:
     day: date
     et0: float                       # mm
     precip: float = 0.0              # mm
-    irrigation: float = 0.0          # mm, tarlaya ulaşan net su
+    irrigation: float = 0.0          # mm, net water reaching the field
     kcb_override: float | None = None  # uydudan gelen Kcb
-    u2: float | None = None          # 2 m'de ortalama rüzgâr, m/s (yoksa 2 m/s)
-    rh_min: float | None = None      # en düşük bağıl nem, % (yoksa %45)
-    irrigation_fw: float | None = None  # bu sulamanın ıslattığı oran; None = tarlanın yöntemi
+    u2: float | None = None          # mean wind at 2 m, m/s (2 m/s if missing)
+    rh_min: float | None = None      # minimum relative humidity, % (45% if missing)
+    irrigation_fw: float | None = None  # fraction wetted by this irrigation; None = the field's method
 
 
 @dataclass
@@ -47,29 +47,29 @@ class DayState:
     day: date
     dap: int
     in_season: bool
-    kcb: float          # temel bitki katsayısı (terleme)
-    ke: float           # buharlaşma katsayısı
+    kcb: float          # basal crop coefficient (transpiration)
+    ke: float           # evaporation coefficient
     kc_max: float
-    few: float          # hem ıslanan hem açıkta kalan yüzey oranı
+    few: float          # fraction of surface that is both wetted and exposed
     zr: float
     taw: float
     raw: float
     p: float
     ks: float
     et0: float
-    etc: float          # stressiz tüketim = (Kcb + Ke) · ET0
-    etc_adj: float      # gerçek tüketim = (Ks · Kcb + Ke) · ET0
+    etc: float          # unstressed consumption = (Kcb + Ke) · ET0
+    etc_adj: float      # actual consumption = (Ks · Kcb + Ke) · ET0
     evaporation: float  # Ke · ET0
-    p_eff: float        # toprağa giren yağış (RO = 0)
+    p_eff: float        # rain entering the soil (RO = 0)
     irrigation: float
-    dp: float           # kök bölgesinin altına sızma
-    dr: float           # gün sonu kök bölgesi açığı
-    de: float           # gün sonu yüzey katmanı açığı
+    dp: float           # percolation below the root zone
+    dr: float           # end-of-day root zone depletion
+    de: float           # end-of-day surface layer depletion
     tew: float
 
     @property
     def kc(self) -> float:
-        """Toplam katsayı Kcb + Ke (tek katsayılı Kc'nin karşılığı)."""
+        """Total coefficient Kcb + Ke (the equivalent of the single-coefficient Kc)."""
         return self.kcb + self.ke
 
     @property
@@ -78,11 +78,11 @@ class DayState:
 
     @property
     def needs_water(self) -> bool:
-        """Gün sonunda açık kolay alınabilir suyu (RAW) aştı: sulanmazsa bitki YARIN zorlanır.
+        """Depletion exceeded the readily available water (RAW) at the end of the day: if not irrigated, the plant is stressed TOMORROW.
 
-        Bugünkü stres ise `ks < 1`'dir: FAO-56'da Ks bir önceki günün açığından hesaplanır.
-        İkisi bir gün kayıklıkla aynı şeyi söyler; sulama kararı `needs_water`'a, stresli gün
-        sayımı ve verim kaybı `ks`'ye bakar."""
+        Today's stress is `ks < 1`: in FAO-56, Ks is computed from the previous day's depletion.
+        The two say the same thing one day apart; the irrigation decision looks at `needs_water`, while the count of stressed days
+        and the yield loss look at `ks`."""
         return self.dr > self.raw
 
 
@@ -91,14 +91,14 @@ class Field:
     crop: Crop
     soil: Soil
     planting: date
-    irrigation_fw: float = 1.0           # sulama yönteminin ıslattığı oran (FAO-56 Tablo 20)
-    initial_depletion_frac: float = 0.0  # başlangıçta TAW'ın ne kadarı tükenmiş
-    initial_evap_frac: float = 0.0       # başlangıçta TEW'in ne kadarı tükenmiş
+    irrigation_fw: float = 1.0           # fraction wetted by the irrigation method (FAO-56 Table 20)
+    initial_depletion_frac: float = 0.0  # how much of TAW is depleted at the start
+    initial_evap_frac: float = 0.0       # how much of TEW is depleted at the start
     ze_m: float = ZE_M
 
 
 def adjusted_p(p_table: float, etc: float) -> float:
-    """p'yi günlük ETc'ye göre ayarlar (FAO-56 Tablo 22 notu)."""
+    """Adjusts p for the daily ETc (note to FAO-56 Table 22)."""
     return min(0.8, max(0.1, p_table + 0.04 * (5 - etc)))
 
 
@@ -112,19 +112,19 @@ def stress_coefficient(dr: float, taw: float, raw: float) -> float:
 
 
 def kc_max(kcb: float, u2: float | None, rh_min: float | None, height_m: float) -> float:
-    """Yağmur ya da sulamadan sonra Kc'nin üst sınırı (FAO-56 Denk. 72)."""
+    """Upper limit of Kc after rain or irrigation (FAO-56 Eq. 72)."""
     return max(1.2 + climate_term(u2, rh_min, height_m), kcb + 0.05)
 
 
 def cover_fraction(kcb: float, kcmax: float, height_m: float, kc_min: float = KC_MIN) -> float:
-    """Bitkinin örttüğü yüzey oranı fc (FAO-56 Denk. 76), 0–0.99."""
+    """Fraction of the surface covered by the plant, fc (FAO-56 Eq. 76), 0–0.99."""
     if kcb <= kc_min or kcmax <= kc_min:
         return 0.0
     return min(0.99, ((kcb - kc_min) / (kcmax - kc_min)) ** (1 + 0.5 * height_m))
 
 
 def evaporation_reduction(de_prev: float, tew: float, rew: float) -> float:
-    """Kr (FAO-56 Denk. 74): yüzey ıslakken 1 (1. evre), kurudukça 0'a iner (2. evre)."""
+    """Kr (FAO-56 Eq. 74): 1 while the surface is wet (stage 1), falls to 0 as it dries (stage 2)."""
     if de_prev <= rew:
         return 1.0
     if tew <= rew:
@@ -133,7 +133,7 @@ def evaporation_reduction(de_prev: float, tew: float, rew: float) -> float:
 
 
 def crop_height(crop: Crop, kcb: float) -> float:
-    """Bitki boyu yaklaşımı: Kcb'nin tam örtüye oranıyla büyür (en az 5 cm)."""
+    """Plant height approximation: grows with the ratio of Kcb to full cover (at least 5 cm)."""
     span = crop.kcb_mid - KC_MIN
     frac = (kcb - KC_MIN) / span if span > 0 else 0.0
     return max(0.05, min(1.0, frac) * crop.height_m)
@@ -144,7 +144,7 @@ class WaterBalance:
     field: Field
     dr: float | None = None
     de: float | None = None
-    fw: float = RAIN_FW                 # son ıslatmanın ıslattığı oran
+    fw: float = RAIN_FW                 # fraction wetted by the last wetting
     history: list[DayState] = field(default_factory=list)
 
     def step(self, d: DayInput) -> DayState:
@@ -161,9 +161,9 @@ class WaterBalance:
         if self.de is None:
             self.de = f.initial_evap_frac * tew
 
-        # --- katsayılar
+        # --- coefficients
         if not in_season:
-            kcb = 0.0                                 # ekim öncesi / hasat sonrası: terleme yok
+            kcb = 0.0                                 # before sowing / after harvest: no transpiration
         elif d.kcb_override is not None:
             kcb = d.kcb_override
         else:
@@ -172,7 +172,7 @@ class WaterBalance:
         kcmax = kc_max(kcb, d.u2, d.rh_min, h)
         fc = cover_fraction(kcb, kcmax, h)
 
-        # Bugünün ıslatması hangi yüzeyi ıslattı (Tablo 20): yağmur her yeri, sulama yöntemine göre.
+        # Which surface today's wetting wetted (Table 20): rain wets everywhere, irrigation depends on the method.
         wet_today = d.precip > 0 or d.irrigation > 0
         if d.precip > 0:
             self.fw = RAIN_FW
@@ -181,8 +181,8 @@ class WaterBalance:
         fw = self.fw
         few = max(0.01, min(1 - fc, fw))              # Denk. 75
 
-        # --- yüzey katmanı ve buharlaşma (Denk. 71, 74, 77)
-        # Islatma günün başında olmuş sayılır: De önce yağış/sulamayla azalır, Kr ona göre hesaplanır.
+        # --- surface layer and evaporation (Eq. 71, 74, 77)
+        # Wetting is taken to occur at the start of the day: De is first reduced by rain/irrigation, and Kr is computed accordingly.
         irr_on_wetted = d.irrigation / fw if fw > 0 else 0.0
         de_start = max(0.0, self.de - d.precip - irr_on_wetted) if wet_today else self.de
         kr = evaporation_reduction(de_start, tew, rew)
@@ -193,7 +193,7 @@ class WaterBalance:
         de = self.de - d.precip - irr_on_wetted + evaporation / few + dpe
         self.de = min(max(de, 0.0), tew)
 
-        # --- kök bölgesi (Denk. 84–88)
+        # --- root zone (Eq. 84–88)
         etc = (kcb + ke) * d.et0
         p = adjusted_p(crop.p, etc)
         raw = p * taw
@@ -216,8 +216,8 @@ class WaterBalance:
 
 
 def climate_adjusted(crop: Crop, planting: date, days: list[DayInput]) -> Crop:
-    """Kcb_mid/Kcb_end'i, orta ve son dönemin ortalama rüzgâr ve en düşük nemine göre düzeltir
-    (FAO-56 Denk. 70). O dönemlerde iklim verisi yoksa tablo değerleri kalır."""
+    """Adjusts Kcb_mid/Kcb_end for the mean wind and minimum humidity of the mid and late stages
+    (FAO-56 Eq. 70). If there is no climate data for those stages, the table values stay."""
     from .crops import adjust_for_climate
 
     def means(stage: str) -> tuple[float | None, float | None]:

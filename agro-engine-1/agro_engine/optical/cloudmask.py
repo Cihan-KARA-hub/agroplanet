@@ -1,23 +1,23 @@
-"""Değiştirilebilir bulut maskesi: hangi piksellerin "temiz" sayılacağına tek yerden karar verilir.
+"""Swappable cloud mask: which pixels count as "clear" is decided in a single place.
 
-Sağlayıcılar (hepsi aynı arayüz: `clear(bands) -> bool dizisi`, True = kullanılabilir piksel):
+Providers (all with the same interface: `clear(bands) -> bool array`, True = usable pixel):
 
-  scl         Sentinel-2 L2A sahne sınıflaması (SCL). Şu anki varsayılan; ek bant gerekmez.
-  fmask4      Fmask 4 çıktısı. Fmask L1C sahnesinde ayrıca çalıştırılır; sınıf bandı
-              önbellekte "fmask" adıyla bulunmalı (bkz. cache.attach_band).
-  cloudscore  Google CloudScore+ `cs_cdf` bandı (0-1, yüksek = temiz). Önbellekte
-              "cs_cdf" adıyla bulunmalı.
+  scl         Sentinel-2 L2A scene classification (SCL). The current default; no extra band needed.
+  fmask4      Fmask 4 output. Fmask is run separately on the L1C scene; the class band
+              must be in the cache under the name "fmask" (see cache.attach_band).
+  cloudscore  Google CloudScore+ `cs_cdf` band (0-1, high = clear). Must be in the cache
+              under the name "cs_cdf".
 
-Birleştirme ve ayar tek bir metinle yapılır (config.CLOUD_MASK ya da komut satırında --maske):
+Combining and configuration is done with a single string (config.CLOUD_MASK or --maske on the command line):
 
-  "scl"                 yalnızca SCL
-  "scl+fmask4"          ikisi de temiz demeli (tutucu: bulutu kaçırmak, fazla maskelemekten
-                        zararlıdır; kaçan bulut bütün yansıma serisini bozar)
-  "scl:d1"              SCL'nin maskelediği bölgeyi 1 piksel (10 m) genişlet
-  "scl+fmask4+cloudscore"  config.CLOUD_MASK_COMBINE = "majority" ile çoğunluk oyu
+  "scl"                 SCL only
+  "scl+fmask4"          both must say clear (conservative: missing a cloud is
+                        worse than over-masking; a missed cloud corrupts the whole reflectance series)
+  "scl:d1"              dilate the area SCL masks by 1 pixel (10 m)
+  "scl+fmask4+cloudscore"  majority vote with config.CLOUD_MASK_COMBINE = "majority"
 
-Hangi sağlayıcının hangi bölgede daha iyi olduğunu literatür kesin söylemiyor; seçim, o bölgede
-elle etiketlenmiş birkaç görüntüyle ölçülerek yapılmalı.
+The literature does not say definitively which provider is better in which region; the choice should be made by measuring
+with a few hand-labelled images from that region.
 """
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ from ..errors import AgroError
 
 
 class MaskUnavailable(AgroError):
-    """Seçilen maske için gereken bant önbellekte yok."""
+    """The band needed for the selected mask is not in the cache."""
 
 
 class CloudMaskProvider(ABC):
@@ -38,14 +38,14 @@ class CloudMaskProvider(ABC):
 
     @abstractmethod
     def clear(self, bands: dict) -> np.ndarray:
-        """Bir günün bant dizilerinden bulutsuz-gölgesiz piksel maskesi (True = temiz)."""
+        """Cloud-free, shadow-free pixel mask from a day's band arrays (True = clear)."""
 
     def __repr__(self) -> str:
         return f"<CloudMask {self.spec}>"
 
 
 class SclMask(CloudMaskProvider):
-    """L2A SCL: bitki örtüsü (4) ve çıplak toprak (5) temiz; bulut, gölge, kar, su atılır."""
+    """L2A SCL: vegetation (4) and bare soil (5) are clear; cloud, shadow, snow and water are discarded."""
     spec = "scl"
 
     def __init__(self, valid=VALID_SCL):
@@ -58,8 +58,8 @@ class SclMask(CloudMaskProvider):
 
 
 class Fmask4Mask(CloudMaskProvider):
-    """Fmask 4 sınıfları: 0 temiz kara, 1 su, 2 bulut gölgesi, 3 kar, 4 bulut, 255 veri yok.
-    Yalnızca `clear_classes` içindekiler temiz sayılır."""
+    """Fmask 4 classes: 0 clear land, 1 water, 2 cloud shadow, 3 snow, 4 cloud, 255 no data.
+    Only those in `clear_classes` count as clear."""
     spec = "fmask4"
 
     def __init__(self, clear_classes=FMASK_CLEAR):
@@ -74,8 +74,8 @@ class Fmask4Mask(CloudMaskProvider):
 
 
 class CloudScoreMask(CloudMaskProvider):
-    """CloudScore+ cs_cdf: eşiğin üstü temiz. 0,60 Google örneğindeki başlangıç değeridir;
-    bölgeye göre kalibre edilmeli (config.CLOUD_SCORE_CLEAR)."""
+    """CloudScore+ cs_cdf: above the threshold is clear. 0.60 is the starting value from Google's example;
+    it should be calibrated per region (config.CLOUD_SCORE_CLEAR)."""
     spec = "cloudscore"
 
     def __init__(self, threshold: float = CLOUD_SCORE_CLEAR):
@@ -92,7 +92,7 @@ class CloudScoreMask(CloudMaskProvider):
 
 
 def grow(bad: np.ndarray, px: int) -> np.ndarray:
-    """Maskelenen (True) bölgeyi `px` piksel yarıçapında diske göre genişletir."""
+    """Dilates the masked (True) area by a disk of radius `px` pixels."""
     out = bad.copy()
     h, w = bad.shape
     for dy in range(-px, px + 1):
@@ -106,8 +106,8 @@ def grow(bad: np.ndarray, px: int) -> np.ndarray:
 
 
 class Dilated(CloudMaskProvider):
-    """Başka bir sağlayıcının maskelediği bölgeyi `px` piksel genişletir. Bulut kenarındaki ince
-    bulut ve gölge kalıntısını azaltır; fazla maskeleme pahasına kaçırmayı düşürür."""
+    """Dilates the area masked by another provider by `px` pixels. It reduces thin cloud and shadow
+    residue at cloud edges; it lowers misses at the cost of over-masking."""
 
     def __init__(self, inner: CloudMaskProvider, px: int):
         self.inner, self.px = inner, int(px)
@@ -118,8 +118,8 @@ class Dilated(CloudMaskProvider):
 
 
 class Combined(CloudMaskProvider):
-    """Birkaç sağlayıcıyı birleştirir. "all": hepsi temiz demeli. "majority": çoğunluk temiz demeli
-    (en az 3 sağlayıcı). Topluluk (ensemble) yaklaşımı tek algoritmadan genelde biraz iyidir
+    """Combines several providers. "all": all must say clear. "majority": the majority must say clear
+    (at least 3 providers). An ensemble approach is usually slightly better than a single algorithm
     (Tarrio ve ark. 2020)."""
 
     def __init__(self, parts: list[CloudMaskProvider], mode: str = "all"):
@@ -141,7 +141,7 @@ _FACTORY = {"scl": SclMask, "fmask4": Fmask4Mask, "cloudscore": CloudScoreMask}
 
 
 def parse(spec: str, combine: str | None = None) -> CloudMaskProvider:
-    """"scl", "scl:d1", "scl+fmask4" gibi bir metinden sağlayıcı kurar."""
+    """Builds a provider from a string such as "scl", "scl:d1", "scl+fmask4"."""
     parts = []
     for token in spec.split("+"):
         name, _, opt = token.strip().lower().partition(":")
@@ -161,9 +161,9 @@ _default: str | None = None
 
 
 def set_default(spec: str | None) -> None:
-    """Bu işlem boyunca varsayılan maskeyi değiştirir (komut satırı --maske). None: config'e dön."""
+    """Changes the default mask for the duration of this operation (command line --maske). None: go back to config."""
     if spec:
-        parse(spec)  # hatalı metni hemen yakala
+        parse(spec)  # catch the faulty string immediately
     global _default
     _default = spec or None
 

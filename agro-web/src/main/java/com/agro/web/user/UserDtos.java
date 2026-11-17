@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-/** Kullanıcı uçlarının istek ve cevap gövdeleri. */
+/** The request and response bodies of the user endpoints. */
 public final class UserDtos {
 
     private UserDtos() {

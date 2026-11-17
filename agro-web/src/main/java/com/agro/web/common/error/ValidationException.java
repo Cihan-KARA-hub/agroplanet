@@ -1,6 +1,6 @@
 package com.agro.web.common.error;
 
-/** Alan doğrulamasının (Bean Validation) yakalayamadığı iş kuralı ihlali. HTTP 400. */
+/** A business rule violation that field validation (Bean Validation) could not catch. HTTP 400. */
 public class ValidationException extends RuntimeException {
 
     public ValidationException(String message) {

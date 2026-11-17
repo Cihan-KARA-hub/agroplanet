@@ -1,6 +1,6 @@
 import type { MapLayer } from './logic/scenes'
 
-/** Lejantlar worker'daki renk ölçekleriyle aynı (agro_engine/report/overlay.py). */
+/** The legends are the same as the colour scales in the worker (agro_engine/report/overlay.py). */
 export const LAYERS: Record<MapLayer, { label: string; hint: string; gradient: string; min: string; max: string }> = {
   ndvi_map: { label: 'Yeşillik', hint: 'NDVI: bitki örtüsünün yoğunluğu',
               gradient: 'linear-gradient(90deg,#a50026,#fdae61,#ffffbf,#a6d96a,#006837)', min: 'toprak', max: 'yoğun yeşil' },

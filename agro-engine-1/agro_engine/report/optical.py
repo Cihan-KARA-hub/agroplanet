@@ -1,4 +1,4 @@
-"""Sentinel-2 grafikleri: seri, hasar haritası, tarih haritaları, fenoloji haritası."""
+"""Sentinel-2 charts: series, damage map, date maps, phenology map."""
 from __future__ import annotations
 
 import math
@@ -73,7 +73,7 @@ def percentile_range(a, sel, lo=2, hi=98, min_span=0.05):
 
 
 class FieldCanvas:
-    """Tarlanın kırpılmış çevresinde harita çizer (sınır çizgisi, bulutlu piksel grisi)."""
+    """Draws a map around the cropped surroundings of the field (boundary line, grey for cloudy pixels)."""
 
     def __init__(self, inside: np.ndarray, outline):
         self.inside = inside
@@ -81,7 +81,7 @@ class FieldCanvas:
 
     def show(self, ax, arr, valid, cmap, vmin, vmax):
         inside = self.inside
-        bg = np.where(inside & ~valid, 0.5, np.nan)  # tarla içinde bulutlu piksel: gri
+        bg = np.where(inside & ~valid, 0.5, np.nan)  # cloudy pixel within the field: grey
         ax.imshow(bg, cmap="Greys", vmin=0, vmax=1, interpolation="nearest")
         im = ax.imshow(np.ma.masked_where(~(inside & valid), arr), cmap=cmap,
                        vmin=vmin, vmax=vmax, interpolation="nearest")
@@ -94,7 +94,7 @@ class FieldCanvas:
 
 def plot_scene(canvas: FieldCanvas, d: date, nv, nr, nm, va, frac: float, relative: bool,
                haze_note: str | None, path: str):
-    """Bir tarih için NDVI, (varsa) NDRE ve NDMI haritaları yan yana. Medyanları döner."""
+    """NDVI, (if available) NDRE and NDMI maps side by side for one date. Returns the medians."""
     plt = _plt()
     sel = canvas.inside & va
     med_v = float(np.nanmedian(nv[sel])) if sel.any() else float("nan")
@@ -112,7 +112,7 @@ def plot_scene(canvas: FieldCanvas, d: date, nv, nr, nm, va, frac: float, relati
     axs[0].set_title(f"NDVI (yeşillik) · medyan {med_v:.2f}")
     fig.colorbar(im1, ax=axs[0], fraction=0.046)
     if has_re:
-        # NDRE her zaman tarihin kendi dağılımına göre: tarla içi farkı göstermek için
+        # NDRE always relative to the date's own distribution: to show the variation within the field
         im3 = canvas.show(axs[1], nr, va, "RdYlGn", *percentile_range(nr, sel))
         axs[1].set_title(f"NDRE (klorofil) · medyan {med_r:.2f}")
         fig.colorbar(im3, ax=axs[1], fraction=0.046)
@@ -129,7 +129,7 @@ def plot_scene(canvas: FieldCanvas, d: date, nv, nr, nm, va, frac: float, relati
 
 
 def plot_summary(canvas: FieldCanvas, items, title: str, path: str, relative: bool):
-    """items: (gün, dizi, geçerli maske) listesi; bütün tarihler yan yana."""
+    """items: list of (day, array, valid mask); all dates side by side."""
     plt = _plt()
     inside = canvas.inside
     cols = min(8, len(items))
@@ -152,7 +152,7 @@ def plot_summary(canvas: FieldCanvas, items, title: str, path: str, relative: bo
 
 
 def make_gif(pngs: list[str], path: str, duration_ms: int) -> str | None:
-    """Animasyon; Pillow yoksa hata türünü döner."""
+    """Animation; if Pillow is missing, returns the error type."""
     try:
         from PIL import Image
         frames = [Image.open(p).convert("P", palette=Image.ADAPTIVE) for p in pngs]
@@ -163,7 +163,7 @@ def make_gif(pngs: list[str], path: str, duration_ms: int) -> str | None:
 
 
 def plot_phenology(panels, outline, mask, path: str, span_days: float):
-    """panels: (dizi, başlık) listesi; değerler medyandan gün farkı."""
+    """panels: list of (array, title); values are the day difference from the median."""
     plt = _plt()
     fig, axs = plt.subplots(1, len(panels), figsize=(5 * len(panels), 5))
     for ax, (arr, ttl) in zip(axs, panels):

@@ -1,15 +1,15 @@
-"""Sentinel-2 sahnelerinin indirilmesi ve gün başına .npz önbelleği.
+"""Downloading Sentinel-2 scenes and the per-day .npz cache.
 
-Önbellek klasörü ızgaranın kimliğiyle adlandırılır (bkz. field.geometry.grid_key);
-aynı tarla her çalıştırmada aynı klasörü kullanır.
+The cache folder is named with the grid's identifier (see field.geometry.grid_key);
+the same field uses the same folder on every run.
 
-Bir günün dosyasında temel bantlardan biri yoksa o gün baştan indirilir. Yalnızca
-biyofiziksel bantlar eksikse (eski sürümle indirilmiş) yalnızca onlar indirilip dosyaya
-eklenir; geçmiş sezonların bütün sahnelerini yeniden indirmek gerekmez.
+If one of the base bands is missing from a day's file, that day is downloaded from scratch. If only the
+biophysical bands are missing (downloaded with an old version), only those are downloaded and added
+to the file; there is no need to re-download all the scenes of past seasons.
 
-Dosyada bant dizilerinin yanında: BOA ofseti, uydunun adı (S2A/B/C/D) ve sahne
-açıları (biyofiziksel model için) saklanır. Açısı olmayan eski günlerde açılar
-tarih ve konumdan yaklaşık hesaplanır.
+Besides the band arrays, the file stores: the BOA offset, the satellite's name (S2A/B/C/D) and the scene
+angles (for the biophysical model). For old days without angles the angles are
+approximated from date and location.
 """
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ class DayMeta:
 
 @dataclass
 class Cube:
-    """İndirilmiş sahneler: gün başına bant dizileri, BOA ofseti ve sahne bilgisi."""
+    """Downloaded scenes: band arrays per day, the BOA offset and scene information."""
     geobox: object
     days: list[date]
     arrays: dict[date, dict[str, np.ndarray]]
@@ -63,13 +63,13 @@ def cache_folder(bbox, epsg, cache_dir: str = S2_CACHE_DIR):
 
 
 def missing_bands(path: str) -> list[str]:
-    """Günün dosyasında eksik bantlar (dosya yoksa ya da bozuksa hepsi)."""
+    """Bands missing from the day's file (all of them if the file is missing or corrupt)."""
     if not os.path.exists(path):
         return list(S2_BANDS)
     try:
         with np.load(path) as z:
             have = set(z.files)
-    except Exception:  # yarım yazılmış dosya
+    except Exception:  # half-written file
         return list(S2_BANDS)
     if not all(b in have for b in S2_CORE_BANDS):
         return list(S2_BANDS)
@@ -77,7 +77,7 @@ def missing_bands(path: str) -> list[str]:
 
 
 def is_cached(path: str) -> bool:
-    """Günün dosyası var ve bütün bantları içeriyor mu."""
+    """Does the day's file exist and contain all its bands."""
     return not missing_bands(path)
 
 
@@ -108,9 +108,9 @@ def _write(path: str, arrays: dict, offset: float, meta: DayMeta) -> None:
 
 
 def attach_band(path: str, name: str, array: np.ndarray) -> None:
-    """Günün önbellek dosyasına dışarıda üretilmiş bir bant ekler (ör. Fmask 4 sınıfları için
-    "fmask", CloudScore+ için "cs_cdf"). Dizi, günün diğer bantlarıyla aynı ızgarada olmalı.
-    Aynı ad varsa üzerine yazılır. Gün baştan indirilirse (temel bant eksikse) bu bant silinir."""
+    """Adds a band produced externally to the day's cache file (e.g. "fmask" for Fmask 4 classes,
+    "cs_cdf" for CloudScore+). The array must be on the same grid as the day's other bands.
+    If the same name exists it is overwritten. If the day is downloaded from scratch (a base band is missing) this band is deleted."""
     if name not in S2_MASK_BANDS:
         raise AgroError(f"'{name}' eklenebilir bir bant değil ({', '.join(S2_MASK_BANDS)}).")
     with np.load(path) as z:
@@ -125,9 +125,9 @@ def attach_band(path: str, name: str, array: np.ndarray) -> None:
 
 
 def check_offset(arrs: dict, offset_dn: float) -> float:
-    """Kayıttaki işarete rağmen veri zaten düzeltilmişse ofseti iptal eder.
-    Düzeltilmemiş (+1000 eklenmiş) veride geçerli pikseller 1000'in altına inemez;
-    kırmızı bandın alt yüzdelik dilimi 1000'in altındaysa veri zaten düzeltilmiştir."""
+    """Cancels the offset if the data has already been corrected despite the flag in the record.
+    In uncorrected data (+1000 added), valid pixels cannot go below 1000;
+    if the lower percentile of the red band is below 1000, the data has already been corrected."""
     if offset_dn == 0:
         return 0.0
     ok = np.isin(arrs["scl"], VALID_SCL) & (arrs["red"] > 0)
@@ -140,7 +140,7 @@ def check_offset(arrs: dict, offset_dn: float) -> float:
 
 def load_cube_offline(bbox, epsg, start: str, end: str, cache_dir: str = S2_CACHE_DIR,
                       reporter: Reporter = SILENT) -> Cube:
-    """İnternete çıkmadan, yalnızca önbellekteki günlerle çalışır."""
+    """Works without going online, using only the days in the cache."""
     gbox, folder = cache_folder(bbox, epsg, cache_dir)
     cube = Cube(gbox, [], {}, {}, {})
     for f in sorted(glob.glob(os.path.join(folder, "*.npz"))):
@@ -158,8 +158,8 @@ def load_cube_offline(bbox, epsg, start: str, end: str, cache_dir: str = S2_CACH
 
 def load_cube(items, bbox, epsg, cache_dir: str = S2_CACHE_DIR, workers: int = 8,
               reporter: Reporter = SILENT) -> Cube:
-    """Sahneleri önbellekten okur; eksik günleri (ya da yalnızca eksik bantları) indirip
-    önbelleğe yazar."""
+    """Reads scenes from the cache; downloads the missing days (or only the missing bands)
+    and writes them to the cache."""
     from .stac import offsets_by_day
 
     gbox, folder = cache_folder(bbox, epsg, cache_dir)
@@ -172,7 +172,7 @@ def load_cube(items, bbox, epsg, cache_dir: str = S2_CACHE_DIR, workers: int = 8
 
     todo: dict[date, list[str]] = {}
     for d, its in by_day.items():
-        # sahnede olmayan bantlar istenmez (eski ya da eksik varlıklı sahneler)
+        # bands that are not in the scene are not requested (scenes with old or missing assets)
         available = [b for b in missing_bands(path(d)) if all(b in it.assets for it in its)]
         if available:
             todo[d] = available
@@ -201,13 +201,13 @@ def _day_meta(items, latlon) -> DayMeta:
 
 def download_days(by_day: dict, bands_by_day: dict, gbox, offsets, path, workers: int, latlon,
                   batch_days: int = 6, retries: int = 2, reporter: Reporter = SILENT):
-    """Eksik günleri, aynı bantları eksik olanlar bir arada olacak şekilde küçük gruplar
-    hâlinde indirir; her grup bitince önbelleğe yazar. Yalnızca bir kısmı eksik günlerde
-    yeni bantlar mevcut dosyayla birleştirilir. Bağlantı koparsa grup yeniden denenir;
-    yine olmazsa atlanır ve bir sonraki çalıştırmada yalnızca o günler tekrar indirilir."""
+    """Downloads the missing days in small groups, so that days missing the same bands are together;
+    writes to the cache when each group is done. For days where only part is missing,
+    the new bands are merged with the existing file. If the connection drops the group is retried;
+    if that fails too it is skipped, and on the next run only those days are downloaded again."""
     from odc.stac import configure_rio, load
 
-    # uzak dosyaları daha az istekle oku; geçici ağ hatalarında GDAL kendisi de yeniden dener
+    # read remote files with fewer requests; GDAL itself also retries on temporary network errors
     configure_rio(cloud_defaults=True, GDAL_HTTP_MAX_RETRY=5, GDAL_HTTP_RETRY_DELAY=2)
 
     by_bands: dict[tuple, list[date]] = {}
@@ -227,7 +227,7 @@ def download_days(by_day: dict, bands_by_day: dict, gbox, offsets, path, workers
                     ds = load(batch, bands=list(bands), geobox=gbox, groupby="solar_day",
                               resampling=S2_RESAMPLING, pool=workers)
                     break
-                except Exception as e:  # ağ hatası
+                except Exception as e:  # network error
                     if attempt == retries:
                         failed.extend(g)
                         reporter.info(f"\n  Uyarı: {g[0]}–{g[-1]} indirilemedi ({type(e).__name__}); "

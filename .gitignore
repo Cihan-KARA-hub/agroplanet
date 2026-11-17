@@ -1,4 +1,4 @@
-# Build / bağımlılık çıktıları
+# Build / dependency output
 node_modules/
 target/
 __pycache__/
@@ -6,10 +6,10 @@ __pycache__/
 .venv/
 venv/
 
-# Editör
+# Editor
 .idea/
 .vscode/
 
-# Eski sürümler ve geçici dosyalar
+# Old versions and temporary files
 _eski_surum_*/
 _gecici/

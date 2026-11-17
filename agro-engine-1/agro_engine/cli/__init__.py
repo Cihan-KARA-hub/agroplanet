@@ -1,12 +1,12 @@
-"""Komut satırı: tek giriş noktası.
+"""Command line: a single entry point.
 
-    py -m agro_engine sulama   ...   geçmiş sezonu su dengesiyle oynat
-    py -m agro_engine hastalik ...   hava verisinden hastalık riski
+    py -m agro_engine sulama   ...   replay a past season with the water balance
+    py -m agro_engine hastalik ...   disease risk from weather data
     py -m agro_engine uydu seri|hasar|goruntu|fenoloji ...   Sentinel-2
-    py -m agro_engine radar    ...   Sentinel-1 ıslaklık (yağmur / sulama)
-    py -m agro_engine worker   ...   tarlaları işleyip veritabanına yaz (zamanlanmış görev)
+    py -m agro_engine radar    ...   Sentinel-1 wetness (rain / irrigation)
+    py -m agro_engine worker   ...   process fields and write to the database (scheduled job)
 
-Her komutun seçenekleri için: py -m agro_engine <komut> --help
+For each command's options: py -m agro_engine <command> --help
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from ..errors import AgroError
 
 
 def main(argv=None):
-    # kütüphanelerin kullanıcıyı ilgilendirmeyen sürüm uyarılarını gizle
+    # hide library version warnings that do not concern the user
     warnings.filterwarnings("ignore", category=DeprecationWarning)
     warnings.filterwarnings("ignore", category=PendingDeprecationWarning)
     from . import hastalik, radar, sulama, uydu, worker

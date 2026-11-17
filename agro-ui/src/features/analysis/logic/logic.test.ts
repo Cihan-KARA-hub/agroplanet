@@ -23,7 +23,7 @@ describe('waterLevel', () => {
     expect(waterLevel(wb('d', 80)).state).toBe('azaliyor')
     expect(waterLevel(wb('d', 120, 0.8)).state).toBe('stres')
     expect(waterLevel(wb('d', 120, 0.8)).untilStressMm).toBe(0)
-    // sınırı bugün geçti, motor henüz kısmadı: sınırda
+    // passed the limit today, the engine has not yet cut back: at the limit
     expect(waterLevel(wb('d', 120, 1)).state).toBe('azaliyor')
     expect(waterLevel(wb('d', 120, 1)).atLimit).toBe(true)
   })
@@ -34,7 +34,7 @@ describe('seasonTotals', () => {
     const t = seasonTotals([
       wb('2026-05-01', 10, 1, { pEffMm: 12 }),
       wb('2026-05-02', 130, 0.7, { irrigationMm: 40, dpMm: 3 }),
-      wb('2026-05-03', 0, 1, { kc: 0, pEffMm: 5 }),   // sezon dışı: tüketim yok, en kuru sayılmaz
+      wb('2026-05-03', 0, 1, { kc: 0, pEffMm: 5 }),   // out of season: no consumption, not counted as driest
     ])
     expect(t.rainMm).toBe(17)
     expect(t.irrigationMm).toBe(40)
@@ -118,8 +118,8 @@ describe('çift katsayı', () => {
   it('terleme ve buharlaşmayı ayırır, sezon içini inSeason ile bilir', () => {
     const d = wb('2026-05-01', 10, 1, { etcAdjMm: 5, evapMm: 1.5, kcb: 0.7, ke: 0.3, inSeason: true })
     expect(split(d)).toEqual({ transpiration: 3.5, evaporation: 1.5 })
-    expect(inSeason(wb('d', 0, 1, { kc: 0.4, inSeason: false }))).toBe(false)   // hasat sonrası buharlaşma
-    expect(inSeason(wb('d', 0, 1, { kc: 0.4 }))).toBe(true)                     // eski kayıt
+    expect(inSeason(wb('d', 0, 1, { kc: 0.4, inSeason: false }))).toBe(false)   // evaporation after harvest
+    expect(inSeason(wb('d', 0, 1, { kc: 0.4 }))).toBe(true)                     // old record
     const t = seasonTotals([d, d])
     expect(t.transpirationMm).toBe(7)
     expect(t.evaporationMm).toBe(3)

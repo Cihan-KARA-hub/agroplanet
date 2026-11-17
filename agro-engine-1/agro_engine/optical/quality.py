@@ -1,4 +1,4 @@
-"""Görüntü kalitesi: bulut maskesinin (SCL) kaçırdığı pus, ince bulut ve kar."""
+"""Image quality: haze, thin cloud and snow that the cloud mask (SCL) missed."""
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -14,15 +14,15 @@ if TYPE_CHECKING:
 
 def flag_haze(obs: "list[Observation]", max_aot: float = MAX_AOT,
               max_rise: float = MAX_BLUE_RISE, window: int = HAZE_WINDOW_DAYS) -> list:
-    """Puslu tarihleri işaretler. Üç kural:
-      1. Tarla medyan AOT > max_aot (aerosol / pus)
-      2. Mavi yansıma > MAX_BLUE (kar ya da kalın pus; SCL bazen kaçırıyor)
-      3. Bitki örtüsü dönemindeyse (komşu günlerin NDVI medyanı > 0.3) mavi yansıma
-         ±window gün içindeki diğer günlerin medyanından max_rise kadar yüksek.
-         Çıplak toprakta ve hasattan sonra anız kururken mavi doğal olarak arttığı için
-         bu kural o dönemde uygulanmaz.
-    Puslu tarihin indeksleri boşaltılır (seri, düşüş tespiti ve Kc bu tarihi kullanmaz).
-    İşaretlenen tarihleri döner."""
+    """Flags hazy dates. Three rules:
+      1. Field median AOT > max_aot (aerosol / haze)
+      2. Blue reflectance > MAX_BLUE (snow or thick haze; SCL sometimes misses it)
+      3. If in the vegetation period (median NDVI of neighbouring days > 0.3), blue reflectance is
+         higher by max_rise than the median of the other days within ±window days.
+         On bare soil and after harvest, blue naturally rises as the stubble dries, so
+         this rule is not applied in that period.
+    The indices of a hazy date are blanked (the series, drop detection and Kc do not use this date).
+    Returns the flagged dates."""
     flagged = []
     ok = [o for o in obs if o.usable]
     for o in ok:

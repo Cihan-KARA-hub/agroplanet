@@ -1,8 +1,8 @@
-"""Open-Meteo istemcisi (yalnızca standart kütüphane).
+"""Open-Meteo client (standard library only).
 
-Geçmiş için arşiv API'si, bugün ve sonrası için tahmin API'si kullanılır.
-Not: Open-Meteo ticari olmayan kullanımda ücretsizdir; ürün satılmadan önce
-lisans koşulları ve günlük değişken adları resmi dokümandan teyit edilmeli.
+The archive API is used for the past, the forecast API for today and later.
+Note: Open-Meteo is free for non-commercial use; before the product is sold the
+licence terms and the daily variable names must be confirmed from the official documentation.
 """
 from __future__ import annotations
 
@@ -24,8 +24,8 @@ DAILY_VARS = [
     "et0_fao_evapotranspiration",
     "shortwave_radiation_sum",
 ]
-#: FAO-56 Kc iklim düzeltmesi (Denk. 62, 70, 72) için: ortalama rüzgâr ve en düşük bağıl nem.
-#: Bir uç nokta bunları desteklemezse (HTTP 400) istek bunlarsız tekrarlanır.
+#: For the FAO-56 Kc climate adjustment (Eq. 62, 70, 72): mean wind and minimum relative humidity.
+#: If an endpoint does not support them (HTTP 400) the request is repeated without them.
 CLIMATE_VARS = ["wind_speed_10m_mean", "relative_humidity_2m_min"]
 WIND_HEIGHT_M = 10.0
 
@@ -38,18 +38,18 @@ class DailyWeather:
     precip: float
     et0: float
     rs: float | None
-    u2: float | None = None      # 2 m'de ortalama rüzgâr, m/s
-    rh_min: float | None = None  # günün en düşük bağıl nemi, %
+    u2: float | None = None      # mean wind at 2 m, m/s
+    rh_min: float | None = None  # day's minimum relative humidity, %
 
 
-#: Geçici ağ hatalarında deneme sayısı ve denemeler arası bekleme (sn, katlanarak artar).
+#: Number of attempts and wait between attempts (s, growing exponentially) on temporary network errors.
 RETRIES = 3
 RETRY_WAIT_S = 2.0
 
 
 def _get(url: str, params: dict) -> dict:
-    """GET + JSON. Bağlantı hatası, zaman aşımı ve 429/5xx yanıtlarında yeniden dener;
-    4xx (hatalı istek) hemen hata verir, çünkü tekrar denemek düzeltmez."""
+    """GET + JSON. Retries on connection errors, timeouts and 429/5xx responses;
+    4xx (bad request) fails immediately, because retrying does not fix it."""
     full = f"{url}?{urllib.parse.urlencode(params)}"
     for attempt in range(RETRIES):
         try:
@@ -87,8 +87,8 @@ def _parse(payload: dict) -> list[DailyWeather]:
 
 
 def _daily(url: str, params: dict) -> list[DailyWeather]:
-    """Günlük veri; iklim değişkenleri reddedilirse onlarsız tekrar dener (eksik iklim verisi
-    hesabı durdurmaz, FAO-56'nın standart koşulları varsayılır)."""
+    """Daily data; if the climate variables are rejected it retries without them (missing climate data
+    does not stop the calculation; FAO-56's standard conditions are assumed)."""
     base = {**params, "timezone": "auto", "wind_speed_unit": "ms"}
     try:
         return _parse(_get(url, {**base, "daily": ",".join(DAILY_VARS + CLIMATE_VARS)}))
@@ -120,7 +120,7 @@ def _parse_hourly(payload: dict):
 
 
 def fetch_hourly(lat: float, lon: float, start: date, end: date):
-    """Saatlik sıcaklık, bağıl nem ve yağış (hastalık riski için), arşivden."""
+    """Hourly temperature, relative humidity and rain (for disease risk), from the archive."""
     return _parse_hourly(_get(ARCHIVE_URL, {
         "latitude": lat, "longitude": lon,
         "start_date": start.isoformat(), "end_date": end.isoformat(),
@@ -129,7 +129,7 @@ def fetch_hourly(lat: float, lon: float, start: date, end: date):
 
 
 def fetch_hourly_recent(lat: float, lon: float, past_days: int, forecast_days: int = 1):
-    """Arşivin henüz kapsamadığı son günlerin saatlik verisi (tahmin uç noktasından)."""
+    """Hourly data for the latest days the archive does not yet cover (from the forecast endpoint)."""
     return _parse_hourly(_get(FORECAST_URL, {
         "latitude": lat, "longitude": lon,
         "past_days": past_days, "forecast_days": forecast_days,

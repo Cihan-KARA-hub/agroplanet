@@ -35,7 +35,7 @@ export interface MonthRow {
   rainyDays: number
 }
 
-/** Aylık özet: yağış, atmosferin su talebi (ET₀), ortalama sıcaklıklar. */
+/** Monthly summary: rain, the atmosphere's water demand (ET₀), mean temperatures. */
 export function monthly(days: WeatherDay[]): MonthRow[] {
   const by = new Map<string, WeatherDay[]>()
   for (const d of days) {
@@ -52,7 +52,7 @@ export function monthly(days: WeatherDay[]): MonthRow[] {
   }))
 }
 
-/** Seçilen günden geriye n gün (o gün dahil). */
+/** The n days back from the selected day (including that day). */
 export function lastDays(days: WeatherDay[], day: string, n: number): WeatherDay[] {
   const end = Date.parse(day)
   const start = end - (n - 1) * 86_400_000

@@ -1,4 +1,4 @@
-// Küçük, yeniden kullanılan arayüz parçaları.
+// Small, reusable UI pieces.
 import type { ReactNode } from 'react'
 import { ApiError } from '../api/client'
 

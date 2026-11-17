@@ -25,8 +25,8 @@ type View = MapLayer | 'phenology_map'
 const PLAY_MS = 900
 
 /**
- * Tarlayı gün gün gezmek: zaman şeridinden gün seç, ‹ › ya da klavye okları ile ilerle,
- * ▶ ile sezonu oynat; "Karşılaştır" ile iki günü yan yana koy.
+ * Browsing the field day by day: pick a day from the timeline, move with ‹ › or the keyboard arrows,
+ * play the season with ▶; put two days side by side with "Karşılaştır" (Compare).
  */
 export function DayExplorer({ field, images, optical, weather, waterBalance, assessments, window, selectedDay, onSelectDay }: Props) {
   const [view, setView] = useState<View>('ndvi_map')
@@ -148,7 +148,7 @@ export function DayExplorer({ field, images, optical, weather, waterBalance, ass
   )
 }
 
-/** Değişim okları yalnızca geç olan günde, erken güne göre gösterilir ("o günden bu yana ne değişti"). */
+/** Change arrows are shown only on the later day, relative to the earlier day ("what changed since that day"). */
 function laterOfPair(compare: boolean, day: string | null, a: string | null, b: string | null): boolean {
   if (!compare || !day || !a || !b || a === b) return false
   return day === (a > b ? a : b)

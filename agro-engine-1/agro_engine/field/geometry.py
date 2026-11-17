@@ -1,5 +1,5 @@
-"""Tarla geometrisi: GeoJSON okuma, UTM dönüşümü, piksel ızgarası ve tarla maskesi.
-Sentinel-2 ve Sentinel-1 aynı fonksiyonları kullanır."""
+"""Field geometry: GeoJSON reading, UTM conversion, pixel grid and field mask.
+Sentinel-2 and Sentinel-1 use the same functions."""
 from __future__ import annotations
 
 import hashlib
@@ -11,7 +11,7 @@ import numpy as np
 
 from ..errors import AgroError
 
-BBOX_PAD_DEG = 0.0005   # tarla çevresinde ~50 m pay
+BBOX_PAD_DEG = 0.0005   # ~50 m margin around the field
 
 
 def utm_epsg(lon: float, lat: float) -> int:
@@ -20,13 +20,13 @@ def utm_epsg(lon: float, lat: float) -> int:
 
 
 def _round_line(coords, nd=5):
-    # 5 ondalık ≈ 1 m: elle çizilen parçaların uçları birbirine otursun
+    # 5 decimals ≈ 1 m: so that the ends of hand-drawn parts meet each other
     return [(round(x, nd), round(y, nd)) for x, y in coords]
 
 
 def load_geojson(path: str):
-    """Tarla sınırını okur. Çokgen doğrudan kullanılır. geojson.io'da çizgi aracıyla
-    çizilmişse (tek ya da birden fazla parça) parçalar birleştirilip çokgene çevrilir."""
+    """Reads the field boundary. A polygon is used directly. If it was drawn on geojson.io with the line tool
+    (one or more parts), the parts are joined and turned into a polygon."""
     from shapely.geometry import LineString, Polygon, shape
     from shapely.ops import polygonize, unary_union
 
@@ -49,7 +49,7 @@ def load_geojson(path: str):
         merged = unary_union([LineString(_round_line(l.coords)) for l in lines])
         found = list(polygonize(merged))
         if not found:
-            # parçalar kapalı bir halka oluşturmuyor: sırayla uç uca ekleyip kapat
+            # the parts do not form a closed ring: join them end to end in order and close
             coords = []
             for l in lines:
                 coords.extend(_round_line(l.coords))
@@ -75,7 +75,7 @@ def to_utm(geom_wgs, epsg):
 
 @dataclass(frozen=True)
 class FieldGeom:
-    """Bir tarlanın WGS84 ve UTM geometrisi; uydu aramaları için sınır kutusu."""
+    """A field's WGS84 and UTM geometry; the bounding box for satellite searches."""
     wgs: object        # shapely geometrisi, boylam/enlem
     epsg: int
 
@@ -96,7 +96,7 @@ class FieldGeom:
 
 
 def build_geometry(lat=None, lon=None, radius=30.0, geojson=None) -> FieldGeom:
-    """GeoJSON verilirse tarla sınırı, yoksa nokta etrafında `radius` m yarıçaplı daire."""
+    """If GeoJSON is given, the field boundary; otherwise a circle of radius `radius` m around the point."""
     from pyproj import Transformer
     from shapely.geometry import Point
     from shapely.ops import transform as shp_transform
@@ -115,7 +115,7 @@ def build_geometry(lat=None, lon=None, radius=30.0, geojson=None) -> FieldGeom:
 
 
 def make_geobox(bbox, epsg):
-    """Her çalıştırmada birebir aynı 10 m ızgara: önbellekteki pikseller üst üste otursun."""
+    """Exactly the same 10 m grid on every run: so the cached pixels line up on top of each other."""
     from odc.geo.geobox import GeoBox
     from pyproj import Transformer
     tr = Transformer.from_crs(4326, epsg, always_xy=True).transform
@@ -126,13 +126,13 @@ def make_geobox(bbox, epsg):
 
 
 def grid_key(gbox, epsg) -> str:
-    """Izgaranın kısa kimliği; önbellek klasör adı olarak kullanılır."""
+    """Short identifier of the grid; used as the cache folder name."""
     return hashlib.sha1(f"{epsg}|{tuple(gbox.affine)[:6]}|{tuple(gbox.shape)}".encode()).hexdigest()[:12]
 
 
 def field_mask(geobox, geom_utm, inset_m: float = 10.0) -> np.ndarray:
-    """True = tarla içi piksel. Kenar pikselleri (yol, komşu tarla) karışmasın diye
-    sınır `inset_m` metre içeri çekilir; tarla çok küçükse içeri çekme yapılmaz."""
+    """True = pixel inside the field. So that edge pixels (road, neighbouring field) do not mix in,
+    the boundary is pulled inward by `inset_m` metres; if the field is very small, no inset is applied."""
     from rasterio.features import geometry_mask
     from shapely.geometry import mapping
 
@@ -150,14 +150,14 @@ def field_mask(geobox, geom_utm, inset_m: float = 10.0) -> np.ndarray:
 
 
 def crop_window(full_mask: np.ndarray, margin: int = 3) -> tuple[int, int, int, int]:
-    """Tarlanın etrafında `margin` piksel paylı (r0, r1, c0, c1) kırpma penceresi."""
+    """A crop window (r0, r1, c0, c1) with a margin of `margin` pixels around the field."""
     rr, cc = np.where(full_mask)
     return (max(rr.min() - margin, 0), min(rr.max() + margin + 1, full_mask.shape[0]),
             max(cc.min() - margin, 0), min(cc.max() + margin + 1, full_mask.shape[1]))
 
 
 def outline_px(geom_utm, affine, r0, c0):
-    """Tarla sınırını kırpılmış görüntünün piksel koordinatlarına çevirir (imshow için)."""
+    """Converts the field boundary to the pixel coordinates of the cropped image (for imshow)."""
     inv = ~affine
     polys = [geom_utm] if geom_utm.geom_type == "Polygon" else list(geom_utm.geoms)
     out = []

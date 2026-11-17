@@ -1,1 +1,1 @@
-"""Sezon analizleri: geriye dönük su dengesi testi, uydu NDVI'ından Kc."""
+"""Season analyses: retrospective water balance test, Kc from satellite NDVI."""

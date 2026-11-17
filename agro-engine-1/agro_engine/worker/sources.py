@@ -1,4 +1,4 @@
-"""Dış veri kaynakları. Pipeline bunları arayüz üzerinden kullanır; testlerde sahteleri verilir."""
+"""External data sources. The pipeline uses them through an interface; fakes are given in tests."""
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -8,7 +8,7 @@ from ..field.geometry import FieldGeom, field_mask
 from ..optical.scene import FieldScene, load_field_scene
 from ..reporting import SILENT, Reporter
 
-#: Open-Meteo arşivi birkaç gün geriden gelir; son günler tahmin uç noktasından alınır.
+#: The Open-Meteo archive arrives a few days late; the latest days are taken from the forecast endpoint.
 ARCHIVE_LAG_DAYS = 6
 FORECAST_DAYS = 7
 
@@ -21,7 +21,7 @@ class Sources(Protocol):
 
 
 class LiveSources:
-    """Earth Search (Sentinel-2), Planetary Computer (Sentinel-1), Open-Meteo. Uydu verisi önbellekli."""
+    """Earth Search (Sentinel-2), Planetary Computer (Sentinel-1), Open-Meteo. Satellite data is cached."""
 
     def __init__(self, offline: bool = False, workers: int = 8, reporter: Reporter = SILENT):
         self.offline = offline
@@ -33,7 +33,7 @@ class LiveSources:
                                 workers=self.workers, reporter=self.reporter)
 
     def radar(self, geom, start, end):
-        """(tarla maskesi, geçişler)"""
+        """(field mask, passes)"""
         from ..radar import cache, stac
         if self.offline:
             gbox, acqs = cache.load_offline(geom.bbox, geom.epsg, start.isoformat(), end.isoformat(),
@@ -45,7 +45,7 @@ class LiveSources:
         return field_mask(gbox, geom.utm), acqs
 
     def weather(self, lat, lon, start, end, today):
-        """(gerçekleşen günler, bugünden itibaren tahmin)"""
+        """(past days, forecast from today)"""
         from ..weather.openmeteo import fetch_forecast, fetch_history
         observed = []
         archive_end = min(end, today - timedelta(days=ARCHIVE_LAG_DAYS))
@@ -58,7 +58,7 @@ class LiveSources:
         return sorted(observed, key=lambda w: w.day), forecast
 
     def hourly(self, lat, lon, start, end, today: date | None = None):
-        """Saatlik hava; günlükteki gibi arşivin kapsamadığı son günler tahmin uç noktasından."""
+        """Hourly weather; as with daily, the latest days the archive does not cover come from the forecast endpoint."""
         from ..weather.openmeteo import fetch_hourly, fetch_hourly_recent
         today = today or date.today()
         archive_end = min(end, today - timedelta(days=ARCHIVE_LAG_DAYS))

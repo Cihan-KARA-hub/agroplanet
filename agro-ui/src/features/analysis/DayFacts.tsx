@@ -7,18 +7,18 @@ import { lastDays } from './logic/weather'
 interface Props {
   day: string
   point: OpticalPoint | null
-  /** Sezonun bütün gözlemleri: değerleri sezonun kendi zirvesine göre anlatmak için. */
+  /** All observations of the season: to describe values relative to the season's own peak. */
   season: OpticalPoint[]
   assessment: Assessment | null
   weather: WeatherDay[]
   water: WaterBalanceDay | null
-  /** Karşılaştırmada öbür günün değerleri: farkı göstermek için. */
+  /** The other day's values in a comparison: to show the difference. */
   versus?: OpticalPoint | null
 }
 
 /**
- * Seçilen günün tarlası tek bakışta. Değerler mutlak eşiklerle ("yoğun yeşil") değil, sezonun
- * kendi zirvesine ve önceki gözlemlere göre anlatılır: mutlak eşikler bölgeye ve ürüne kalibre
+ * The selected day's field at a glance. Values are described not by absolute thresholds ("dense green") but relative to the season's
+ * own peak and previous observations: absolute thresholds are not calibrated to the region and crop
  * edilmedi.
  */
 export function DayFacts({ day, point, season, assessment, weather, water, versus }: Props) {
@@ -77,7 +77,7 @@ export function DayFacts({ day, point, season, assessment, weather, water, versu
   )
 }
 
-/** Günün değerlendirmesi: yapraklar, su ve güven. Değerlendirilmediyse sebebi. */
+/** The day's assessment: leaves, water and confidence. The reason if it was not assessed. */
 export function AssessmentLine({ a }: { a: Assessment }) {
   if (a.skipped) {
     return <p className="assessment muted small">Değerlendirme yok: {SKIP_LABELS[a.skipped] ?? a.skipped}.</p>

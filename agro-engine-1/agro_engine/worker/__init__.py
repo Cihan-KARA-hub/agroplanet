@@ -1,8 +1,8 @@
-"""Zamanlanmış worker: veritabanındaki tarlaları ve sezonları işler, sonuçları engine şemasına yazar.
+"""Scheduled worker: processes the fields and seasons in the database and writes the results to the engine schema.
 
-    py -m agro_engine worker                 bütün aktif tarlalar
-    py -m agro_engine worker --field 12      tek tarla
+    py -m agro_engine worker                 all active fields
+    py -m agro_engine worker --field 12      a single field
 
-Worker agro-web'i bilmez; yalnızca app şemasını okur, engine şemasına yazar ve görselleri
-görsel deposuna koyar. Her çalıştırma idempotent: aynı günü tekrar işlemek satırları günceller.
+The worker does not know agro-web; it only reads the app schema, writes to the engine schema and puts the images
+in the image store. Every run is idempotent: reprocessing the same day updates the rows.
 """

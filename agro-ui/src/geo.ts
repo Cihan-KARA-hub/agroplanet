@@ -1,6 +1,6 @@
 import type { GeoJsonGeometry } from './api/types'
 
-/** Sunucunun geometrisini Leaflet'in beklediği GeoJSON Feature'a sarar. */
+/** Wraps the server's geometry into the GeoJSON Feature that Leaflet expects. */
 export function toFeature(g: GeoJsonGeometry): GeoJSON.Feature {
   return { type: 'Feature', properties: {}, geometry: g as unknown as GeoJSON.Geometry }
 }

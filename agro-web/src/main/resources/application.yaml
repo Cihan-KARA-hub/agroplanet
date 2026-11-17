@@ -2,19 +2,19 @@ spring:
   application:
     name: agro-web
 
-  # Doğrulama mesajları Türkçe (istekteki Accept-Language'dan bağımsız)
+  # Validation messages are in Turkish (independent of the request's Accept-Language)
   web:
     locale: tr
     locale-resolver: fixed
 
-  # Uygulama agro_app rolüyle bağlanır: app şemasına yazar, engine şemasını yalnızca okur.
+  # The application connects with the agro_app role: it writes to the app schema and only reads the engine schema.
   datasource:
     url: ${AGRO_DB_URL:jdbc:postgresql://localhost:5432/agro}
     username: agro_app
     password: ${AGRO_APP_PASSWORD:agro_app_dev}
 
-  # Migration'ları tablo sahibi agro_owner çalıştırır (db/bootstrap.sql'deki varsayılan
-  # yetkiler sayesinde yeni tablolar otomatik olarak agro_app ve agro_engine'e açılır).
+  # Migrations are run by the table owner agro_owner (thanks to the default grants in db/bootstrap.sql
+  # new tables are automatically opened to agro_app and agro_engine).
   flyway:
     url: ${AGRO_DB_URL:jdbc:postgresql://localhost:5432/agro}
     user: agro_owner
@@ -32,7 +32,7 @@ spring:
 
 agro:
   assets:
-    # Worker'ın görselleri yazdığı klasör; agro-engine'de AGRO_ASSET_DIR ile aynı olmalı
+    # The folder the worker writes images to; must be the same as AGRO_ASSET_DIR in agro-engine
     dir: ${AGRO_ASSET_DIR:${user.home}/agro-data/assets}
 
 management:

@@ -1,11 +1,11 @@
-"""py -m agro_engine hastalik: hava verisinden hastalık riski.
+"""py -m agro_engine hastalik: disease risk from weather data.
 
-Örnek (2026 buğday, uydu serisiyle çiçeklenme dönemi otomatik bulunur):
+Example (2026 wheat, the flowering period is found automatically from the satellite series):
     py -m agro_engine hastalik --lat 40.7554 --lon 35.4852 --crop bugday \\
         --start 2026-03-01 --end 2026-07-05 --ndvi-csv ciktilar/uydu_seri/bugday_seri.csv
 
-Çıktı: ekranda yüksek riskli dönemler, <out>.csv (günlük) ve <out>.png.
-Çevrimdışı deneme için --hourly-csv (zaman,sicaklik,nem,yagis) verilebilir.
+Output: high-risk periods on screen, <out>.csv (daily) and <out>.png.
+For an offline trial, --hourly-csv (zaman,sicaklik,nem,yagis) can be given.
 """
 from __future__ import annotations
 

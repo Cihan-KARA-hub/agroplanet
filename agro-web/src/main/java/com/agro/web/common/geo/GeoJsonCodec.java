@@ -13,7 +13,7 @@ import org.locationtech.jts.geom.Polygon;
 import org.locationtech.jts.geom.PrecisionModel;
 import org.locationtech.jts.operation.valid.IsValidOp;
 
-/** GeoJSON (Polygon / MultiPolygon) ile JTS geometrisi arasında dönüşüm. SRID 4326. */
+/** Conversion between GeoJSON (Polygon / MultiPolygon) and JTS geometry. SRID 4326. */
 public final class GeoJsonCodec {
 
     public static final int WGS84 = 4326;
@@ -22,7 +22,7 @@ public final class GeoJsonCodec {
     private GeoJsonCodec() {
     }
 
-    /** Tarla sınırını okur; Polygon tek parçalı MultiPolygon'a çevrilir. Geçersizse 400. */
+    /** Reads the field boundary; a Polygon is turned into a single-part MultiPolygon. 400 if invalid. */
     public static MultiPolygon toMultiPolygon(GeoJsonGeometry g) {
         MultiPolygon mp = switch (g.type()) {
             case "Polygon" -> FACTORY.createMultiPolygon(new Polygon[]{polygon(g.coordinates())});
@@ -82,7 +82,7 @@ public final class GeoJsonCodec {
             coords.add(new Coordinate(lon, lat));
         }
         if (coords.size() >= 3 && !coords.getFirst().equals2D(coords.getLast())) {
-            coords.add(new Coordinate(coords.getFirst()));   // halka kapatılmamışsa kapat
+            coords.add(new Coordinate(coords.getFirst()));   // close the ring if it is not closed
         }
         if (coords.size() < 4) {
             throw new ValidationException("Çokgen en az 3 köşe içermeli.");

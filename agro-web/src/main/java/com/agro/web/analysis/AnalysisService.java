@@ -24,7 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class AnalysisService {
 
-    /** Worker'daki pencereyle aynı: ekimden önce çıplak toprak, hasattan sonra anız görünsün. */
+    /** Same as the window in the worker: bare soil before sowing and stubble after harvest should be visible. */
     static final int PAD_BEFORE_DAYS = 30;
     static final int PAD_AFTER_DAYS = 20;
 

@@ -13,8 +13,8 @@ interface Props {
 const MONTHS = new Intl.DateTimeFormat('tr-TR', { month: 'short' })
 
 /**
- * Sezonun zaman şeridi: her uydu geçişi bir nokta. Renkli noktalar net günler (renk o günün
- * ortalama yeşilliği), küçük gri noktalar bulutlu ya da puslu geçişler (harita yok).
+ * The season's timeline: each satellite pass is a dot. Coloured dots are clear days (the colour is that day's
+ * mean greenness), small grey dots are cloudy or hazy passes (no map).
  */
 export function SceneTimeline({ passes, window, selected, compare, onSelect }: Props) {
   const from = dayToTime(window.from)

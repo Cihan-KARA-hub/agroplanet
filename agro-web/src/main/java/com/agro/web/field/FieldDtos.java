@@ -22,7 +22,7 @@ public final class FieldDtos {
             IrrigationMethod irrigationMethod) {
     }
 
-    /** Kısmi güncelleme: gönderilmeyen (null) alanlar değişmez. */
+    /** Partial update: fields that are not sent (null) do not change. */
     public record UpdateFieldRequest(
             @Size(min = 1, max = 100) String name,
             @Valid GeoJsonGeometry geometry,

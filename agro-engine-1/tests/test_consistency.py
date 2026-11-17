@@ -1,4 +1,4 @@
-"""Motor içi tutarlılık düzeltmelerinin testleri (ağ ve uydu kütüphanesi gerektirmez)."""
+"""Tests of the engine's internal consistency fixes (no network or satellite library needed)."""
 import unittest
 import urllib.error
 from datetime import date, datetime, timedelta
@@ -22,7 +22,7 @@ def season(**kw):
 
 class TestSeasonFit(unittest.TestCase):
     def test_stages_follow_the_real_harvest(self):
-        # Kör testteki iki buğday: ekim aynı, hasat 27 Haziran ve 5 Temmuz
+        # The two wheat fields in the blind test: same sowing, harvest on 27 June and 5 July
         for harvest in (date(2026, 6, 27), date(2026, 7, 5)):
             s = season(harvest=harvest)
             crop = s.crop
@@ -33,16 +33,16 @@ class TestSeasonFit(unittest.TestCase):
 
     def test_stage_proportions_are_kept(self):
         b = CROPS["bugday"]
-        f = b.fitted_to(480)                       # iki katı
+        f = b.fitted_to(480)                       # double
         self.assertEqual((f.l_ini, f.l_dev, f.l_mid, f.l_late), (60, 280, 80, 60))
         self.assertIs(b.fitted_to(b.season_length), b)
 
     def test_implausible_dates_are_not_fitted(self):
-        # ekim yılı yanlış girilmiş: 25.10.2024 → 27.06.2026 = 610 gün
+        # sowing year entered wrongly: 25.10.2024 → 27.06.2026 = 610 days
         s = season(planting=date(2024, 10, 25), harvest=date(2026, 6, 27))
         self.assertFalse(s.length_plausible)
         self.assertEqual(s.crop.season_length, CROPS["bugday"].season_length)
-        self.assertIn("611 gün", s.date_warning)   # ekim ve hasat günü dahil
+        self.assertIn("611 gün", s.date_warning)   # including the sowing and harvest day
         self.assertIsNone(season(harvest=date(2026, 6, 27)).date_warning)
 
     def test_explicit_stages_win_and_unknown_end_keeps_table(self):
@@ -55,13 +55,13 @@ class TestForecastKcb(unittest.TestCase):
     def test_keeps_field_ratio_and_follows_table_shape(self):
         crop = CROPS["misir"]
         planting = date(2026, 5, 1)
-        today = planting + timedelta(days=50)          # gelişme döneminde
+        today = planting + timedelta(days=50)          # during the development stage
         table_today = kcb_on_day(crop, 50)
         days = [today + timedelta(days=i) for i in range(1, 4)]
         kcb = forecast_kcb(crop, planting, today, 0.5 * table_today, days)   # seyrek tarla
         for d in days:
             self.assertAlmostEqual(kcb[d], 0.5 * kcb_on_day(crop, (d - planting).days))
-        self.assertGreater(kcb[days[-1]], kcb[days[0]])                     # tablo gibi artıyor
+        self.assertGreater(kcb[days[-1]], kcb[days[0]])                     # increases like the table
 
     def test_ratio_is_clamped(self):
         crop = CROPS["misir"]
@@ -88,7 +88,7 @@ class TestRadarClassify(unittest.TestCase):
         self.assertEqual(e.kind, "sulama")
 
     def test_pass_after_last_weather_day_is_unknown_not_irrigation(self):
-        for i in range(2):                     # hava verisi son iki günü henüz kapsamıyor
+        for i in range(2):                     # the weather data does not yet cover the last two days
             del self.rain[self.day - timedelta(days=i)]
         self.assertEqual(classify([wet(self.day)], self.rain)[0].kind, "ıslanma")
 
@@ -150,9 +150,9 @@ class TestHourlyCoversArchiveLag(unittest.TestCase):
         a.assert_called_once_with(40.7, 35.4, start, archive_end)
         days = sorted({h.time.date() for h in got})
         self.assertEqual(days[0], start)
-        self.assertEqual(days[-1], end)                       # dün dahil, bugün ve ilerisi yok
-        self.assertEqual(len(got), 24 * len(days))            # çakışan günler iki kez sayılmadı
-        self.assertEqual(len(days), (end - start).days + 1)   # boşluk yok
+        self.assertEqual(days[-1], end)                       # including yesterday, today and later are not included
+        self.assertEqual(len(got), 24 * len(days))            # overlapping days were not counted twice
+        self.assertEqual(len(days), (end - start).days + 1)   # no gaps
 
 
 if __name__ == "__main__":

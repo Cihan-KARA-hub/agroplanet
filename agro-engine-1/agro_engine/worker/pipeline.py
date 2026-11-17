@@ -1,5 +1,5 @@
-"""Bir tarlayı uçtan uca işler: hava → uydu → radar → sezon analizleri. Her adım ayrı işlemde;
-bir adımın hatası diğerlerini durdurmaz (tarla "partial" olarak işaretlenir)."""
+"""Processes a field end to end: weather → satellite → radar → season analyses. Each step in a separate process;
+the failure of one step does not stop the others (the field is marked "partial")."""
 from __future__ import annotations
 
 import traceback
@@ -52,7 +52,7 @@ class FieldPipeline:
         self.rep = reporter
         self.skip = skip
 
-    # ------------------------------------------------------------------ giriş
+    # ------------------------------------------------------------------ entry
     def run(self, f: FieldTarget) -> FieldResult:
         res = FieldResult()
         start, end = f.window(self.today)
@@ -76,7 +76,7 @@ class FieldPipeline:
             self.repo.commit()
             res.steps[name] = "ok"
             self.rep.info(f"  {name}: ok" + (f" ({note})" if note else ""))
-        except Exception as e:  # bir adımın hatası tarlanın diğer adımlarını durdurmaz
+        except Exception as e:  # the failure of one step does not stop the field's other steps
             self.repo.rollback()
             res.steps[name] = "hata"
             res.errors.append(f"{name}: {type(e).__name__}: {e}")
@@ -140,15 +140,15 @@ class FieldPipeline:
                 png, w, h = index_png(crop, valid, index)
                 key = f"fields/{f.id}/{index}/{day.isoformat()}.png"
                 self.assets.put(key, png, "image/png")
-                # Tarihli haritalar sezona bağlı değildir (aynı gün hangi sezona düşerse düşsün tek dosya);
-                # analiz ucu bunları güne göre seçer.
+                # Dated maps are not tied to a season (a single file whichever season that day falls in);
+                # the analysis endpoint selects them by day.
                 self.repo.upsert_asset(f.id, None, day, f"{index}_map", "png", key, bounds, w, h)
                 n += 1
         return n
 
     @staticmethod
     def _biophysics(cube, i, mask, f):
-        """Harita için piksel piksel biyofiziksel değerler (ek bantlar yoksa None)."""
+        """Pixel-by-pixel biophysical values for the map (None if there are no extra bands)."""
         from ..optical.angles import for_cached_day
         from ..optical.biophys import INPUT_BANDS, compute
         from ..optical.indices import reflectance
@@ -175,7 +175,7 @@ class FieldPipeline:
             det.append((s.id if s else None, WET_SUBTYPES[e.kind], e.obs.day, e.obs.day,
                         round(e.obs.vv_anomaly, 2), None,
                         {"yorunge": e.obs.orbit, "yagis_mm": e.rain_mm}))
-        # aynı gün iki yörüngede ıslanma görülebilir: gün başına en güçlüsü
+        # wetting can be seen in two orbits on the same day: the strongest per day
         best = {}
         for row in det:
             if row[2] not in best or row[4] > best[row[2]][4]:
@@ -194,7 +194,7 @@ class FieldPipeline:
         return "; ".join(n for n in notes if n)
 
     def _assessment(self, ctx: "_Context", s: SeasonTarget) -> str:
-        """Yaprak (azalma / sararma) ve su (uydu + FAO-56) değerlendirmesi."""
+        """Leaf (decline / yellowing) and water (satellite + FAO-56) assessment."""
         from ..analysis.assessment import assess_season
         if not ctx.obs:
             return ""
@@ -229,7 +229,7 @@ class FieldPipeline:
             fw[r.day] = max(fw.get(r.day, 0.0), WETTED_FRACTION[m])
         days = [DayInput(d, e, p, irr.get(d, 0.0), None, u2, rh, fw.get(d)) for d, e, p, u2, rh in weather]
 
-        # FAO-56 Denk. 70: Kcb_mid/Kcb_end bu sezonun rüzgâr ve nemine göre; uydu Kcb'si de buna ölçeklenir.
+        # FAO-56 Eq. 70: Kcb_mid/Kcb_end according to this season's wind and humidity; the satellite Kcb is scaled accordingly.
         crop = climate_adjusted(s.crop, s.planting, days)
         obs = [(o.day, o.ndvi) for o in ctx.obs if o.usable] if ctx.obs else []
         kcb_sat = kcb_series(obs, crop, s.planting, s.end) if obs else {}
@@ -314,7 +314,7 @@ class FieldPipeline:
 
 @dataclass
 class _Context:
-    """Bir tarlanın işlenmesi sırasında adımlar arasında paylaşılan ara sonuçlar."""
+    """Intermediate results shared between steps while a field is processed."""
     field: FieldTarget
     start: date
     end: date
@@ -326,5 +326,5 @@ class _Context:
     weather_until: date | None = None
     yield_ratio: dict = field(default_factory=dict)
     flowering: dict = field(default_factory=dict)
-    ks: dict = field(default_factory=dict)            # sezon → {gün: FAO-56 Ks}
+    ks: dict = field(default_factory=dict)            # season → {day: FAO-56 Ks}
     senescence: dict = field(default_factory=dict)    # sezon → sararma tarihi

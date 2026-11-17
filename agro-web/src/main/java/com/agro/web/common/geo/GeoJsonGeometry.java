@@ -7,7 +7,7 @@ import jakarta.validation.constraints.NotNull;
 
 /**
  * GeoJSON geometrisi (RFC 7946): {@code {"type": "Polygon", "coordinates": [...]}}.
- * Koordinatlar [boylam, enlem] sırasında, WGS84. Tarla için Polygon ya da MultiPolygon.
+ * Coordinates are in [longitude, latitude] order, WGS84. Polygon or MultiPolygon for a field.
  */
 public record GeoJsonGeometry(@NotBlank String type, @NotNull List<?> coordinates) {
 }

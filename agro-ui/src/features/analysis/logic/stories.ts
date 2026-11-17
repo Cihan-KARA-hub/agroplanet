@@ -3,14 +3,14 @@ import { CROP_LABELS, formatNumber } from '../../../labels'
 import { inSeason, seasonTotals, waterLevel } from './water'
 import { monthly, weatherStats } from './weather'
 
-/** "7 Mayıs" (yıl yok: sezon başlığında yıl zaten yazıyor). */
+/** "7 Mayıs" (no year: the season title already shows the year). */
 export function dayMonth(iso: string | null | undefined): string {
   if (!iso) return '—'
   const [y, m, d] = iso.split('-').map(Number)
   return new Date(y, m - 1, d).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })
 }
 
-// Ay adına göre ek (ünlü uyumu ve sert ünsüz): "7 Mayıs'ta", "20 Kasım'da", "Haziran'a kadar".
+// Suffix according to the month name (vowel harmony and hard consonant): "7 Mayıs'ta", "20 Kasım'da", "Haziran'a kadar".
 const LOC = ['ta', 'ta', 'ta', 'da', 'ta', 'da', 'da', 'ta', 'de', 'de', 'da', 'ta']
 const DAT = ['a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'e', 'e', 'a', 'a']
 
@@ -33,8 +33,8 @@ export interface Phase {
 }
 
 /**
- * Sezonun evreleri, uydunun bulduğu tarihlerden (ürüne göre değişmeyen genel adlarla):
- * ekim → yeşerme: çıkış · yeşerme → zirve: büyüme · zirve → sararma: dolum · sararma → hasat: olgunlaşma.
+ * The stages of the season, from the dates the satellite found (with general names that do not vary by crop):
+ * sowing → green-up: emergence · green-up → peak: growth · peak → yellowing: grain filling · yellowing → harvest: ripening.
  */
 export function phases(a: SeasonAnalysis): Phase[] {
   const s = a.season
@@ -51,7 +51,7 @@ export function phases(a: SeasonAnalysis): Phase[] {
   return out
 }
 
-/** Sezonun birkaç cümlelik hikâyesi: tarihler, gürlük, su, verim. Veri neyi destekliyorsa o kadar. */
+/** A few sentences telling the season's story: dates, density, water, yield. As much as the data supports. */
 export function seasonStory(a: SeasonAnalysis): string[] {
   const s = a.season
   const crop = CROP_LABELS[s.crop]
@@ -84,14 +84,14 @@ export function seasonStory(a: SeasonAnalysis): string[] {
   if (sum?.yieldRatio != null) {
     const loss = Math.max(0, 1 - sum.yieldRatio)
     const actual = s.actualYieldKgDa != null ? ` Gerçek verim ${formatNumber(s.actualYieldKgDa)} kg/da.` : ''
-    lines.push(loss < 0.03   // %3 altı modelin hata payı içinde
+    lines.push(loss < 0.03   // below 3% is within the model's margin of error
       ? `Su eksikliğinden verim kaybı beklenmiyor.${actual}`
       : `Su eksikliğinden yaklaşık %${formatNumber(loss * 100)} verim kaybı hesaplanıyor.${actual}`)
   }
   return lines
 }
 
-/** Yeşillik grafiğinin başlığı. */
+/** The title of the greenness chart. */
 export function greennessHeadline(a: SeasonAnalysis): string | null {
   const pts = a.optical.filter((o) => o.ndvi != null)
   if (pts.length < 3) return null
@@ -101,7 +101,7 @@ export function greennessHeadline(a: SeasonAnalysis): string | null {
   return h + '.'
 }
 
-/** Yapraklar bölümünün başlığı. */
+/** The title of the leaves section. */
 export function leavesHeadline(a: SeasonAnalysis): string | null {
   const done = a.assessments.filter((x) => !x.skipped)
   if (!a.optical.some((o) => o.lai != null)) return null
@@ -113,7 +113,7 @@ export function leavesHeadline(a: SeasonAnalysis): string | null {
     : `Değerlendirilen ${done.length} günde ${flagged.length} uyarı var; gerekçeleri aşağıdaki tabloda.`
 }
 
-/** Topraktaki su bölümünün başlığı. */
+/** The title of the soil water section. */
 export function waterHeadline(a: SeasonAnalysis): string | null {
   const days = a.waterBalance.filter(inSeason)
   if (!days.length) return null
@@ -125,7 +125,7 @@ export function waterHeadline(a: SeasonAnalysis): string | null {
     : `Toprakta sezon boyunca yeterli su vardı; en düşük %${low} (${dayMonth(driest.day)}).`
 }
 
-/** Hava bölümünün başlığı. */
+/** The title of the weather section. */
 export function weatherHeadline(a: SeasonAnalysis): string | null {
   if (!a.weather.length) return null
   const st = weatherStats(a.weather)

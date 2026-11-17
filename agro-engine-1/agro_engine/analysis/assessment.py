@@ -1,32 +1,32 @@
-"""Uydu gözlemlerinin bitki ve su açısından değerlendirmesi (ürüne göre, sezon içinde).
+"""Assessment of satellite observations for crop and water (per crop, within the season).
 
-Her net uydu günü için iki soru:
+Two questions for every clear satellite day:
 
-1. Yapraklar (kanopi): yaprak mı azalıyor, yoksa yaprak duruyor ama sararıyor mu?
-   ESA biyofiziksel modeli yaprak alanını (LAI) ve yaprak başına klorofili (Cab = CCC/LAI)
-   ayrı verir. Tarlanın kendi önceki gözlemlerine göre:
-     - Cab düşüyor, LAI düşmüyor  → "sararma"   (azot eksikliği, hastalık, erken olgunlaşma)
-     - LAI düşüyor                → "yaprak_kaybi" (dolu, yatma, zararlı, olgunlaşma, hasat)
+1. Leaves (canopy): are leaves declining, or are the leaves staying but yellowing?
+   The ESA biophysical model gives leaf area (LAI) and chlorophyll per leaf (Cab = CCC/LAI)
+   separately. Relative to the field's own earlier observations:
+     - Cab falls, LAI does not fall  → "sararma" (yellowing)   (nitrogen deficiency, disease, early ripening)
+     - LAI falls                    → "yaprak_kaybi" (leaf loss) (hail, lodging, pests, ripening, harvest)
 
-2. Su: iki bağımsız uydu işareti ve FAO-56 su dengesi.
-   Uydu işaretleri, tarlanın bu sezonda O GÜNDEN ÖNCEKİ stressiz (FAO-56'da Ks = 1) ve uydunun
-   da normal bulduğu günlerine göre (nedensel referans; en az 4 gün gerekir):
-     a) yaprak suyu (Cw = CWC/LAI) referansın belirgin altında,
-     b) NDMI, yeşilliğine (NDVI) göre beklenenden düşük: stressiz günlerden NDMI = a + b·NDVI
-        doğrusu kurulur, kalıntı standart sapma cinsinden ölçülür.
-   Uydu "kuru" der: ikisi birlikte. FAO-56 "stres" der: Ks < 1 (o gün ya da önceki 3 gün).
-     uydu kuru + FAO-56 stres  → "su_stresi"   (iki bağımsız kanıt)
-     uydu kuru + FAO-56 normal → "kontrol"     (su değil başka sebep olabilir ya da su dengesi
-                                                 yağışı/toprağı yanlış biliyor: tarlaya bak)
-     uydu normal + FAO-56 stres → "model_kuru" (su dengesi muhtemelen fazla kuru hesaplıyor)
+2. Water: two independent satellite signals and the FAO-56 water balance.
+   The satellite signals are relative to the field's days in this season BEFORE that day that were unstressed (Ks = 1 in FAO-56) and
+   that the satellite also found normal (causal reference; at least 4 days are needed):
+     a) leaf water (Cw = CWC/LAI) clearly below the reference,
+     b) NDMI lower than expected for its greenness (NDVI): an NDMI = a + b·NDVI line is fitted
+        from the unstressed days and the residual is measured in standard deviations.
+   The satellite says "dry" only when both agree. FAO-56 says "stress": Ks < 1 (that day or the previous 3 days).
+     satellite dry + FAO-56 stress  → "su_stresi" (water stress)   (two independent pieces of evidence)
+     satellite dry + FAO-56 normal → "kontrol" (check)             (it may not be water, or the water balance
+                                                 has the rainfall/soil wrong: look at the field)
+     satellite normal + FAO-56 stress → "model_kuru" (model dry)   (the water balance probably computes too dry)
      ikisi de normal           → "normal"
-   Güven: kalıcılık (iki ardışık net gözlem), modelin tanım alanı ve açıların kesinliği.
+   Confidence: persistence (two consecutive clear observations), the model's domain of validity and the accuracy of the angles.
 
-Değerlendirilmeyen günler (sebebiyle birlikte kaydedilir): sezon dışı, az yaprak (LAI < 1:
-oranlar kararsız), sararma sonrası (olgunlaşmada su kaybı doğal), ürüne özel dikkat dönemleri
-(kanola çiçeklenmesi, mısır püskülü, ayçiçeği tablası: yansıma bitki dışı sebeple değişir).
+Days that are not assessed (recorded with the reason): out of season, few leaves (LAI < 1:
+ratios are unstable), after yellowing (water loss during ripening is natural), crop-specific attention periods
+(canola flowering, maize tassel, sunflower head: reflectance changes for non-plant reasons).
 
-Eşikler genel başlangıç değerleridir (config.py); saha ölçümüyle kalibre edilmelidir.
+The thresholds are generic starting values (config.py); they must be calibrated with field measurements.
 """
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ from ..config import (ASSESS_CAB_DROP, ASSESS_CW_DROP, ASSESS_KS_LOOKBACK_DAYS, 
                       BIOPHYS_LAI_MIN, NDYI_FLOWER_RISE)
 from ..core.crops import Crop, days_after_planting, stage_of
 
-#: Mısır püskülü ve ayçiçeği tablası: orta dönemin başından itibaren (gün).
+#: Maize tassel and sunflower head: from the start of the mid stage (days).
 CAUTION_WINDOWS = {"puskul": (-7, 14), "tabla": (-7, 21)}
 
 
@@ -52,12 +52,12 @@ class Assessment:
     canopy: str | None = None          # "normal" | "sararma" | "yaprak_kaybi"
     water: str | None = None           # "normal" | "su_stresi" | "kontrol" | "model_kuru"
     confidence: str | None = None      # "yuksek" | "orta" | "dusuk"
-    skipped: str | None = None         # değerlendirilmediyse sebebi
+    skipped: str | None = None         # reason if not assessed
     details: dict = field(default_factory=dict)
 
 
 def _flowering_days(obs, baseline_from) -> set[date]:
-    """Kanola çiçeklenmesi: sarılık indeksi (NDYI) sezon tabanının belirgin üstünde."""
+    """Canola flowering: yellowness index (NDYI) clearly above the season baseline."""
     vals = [o.ndyi for o in obs if o.ndyi is not None]
     if len(vals) < 3:
         return set()
@@ -88,7 +88,7 @@ def _linear_fit(xs, ys):
 
 def assess_season(obs, ks_by_day: dict[date, float], crop: Crop, planting: date, end: date,
                   senescence: date | None = None) -> list[Assessment]:
-    """`obs`: optical.series.Observation listesi (sırasız olabilir), `ks_by_day`: FAO-56 Ks."""
+    """`obs`: list of optical.series.Observation (may be unordered), `ks_by_day`: FAO-56 Ks."""
     season = sorted((o for o in obs if o.usable and planting <= o.day <= end), key=lambda o: o.day)
     flowering = _flowering_days(season, planting)
 
@@ -115,15 +115,15 @@ def assess_season(obs, ks_by_day: dict[date, float], crop: Crop, planting: date,
         else:
             evaluable.append((a, o))
 
-    # --- su: referans NEDENSEL kurulur: her gün yalnızca kendinden ÖNCEKİ, FAO-56'da stressiz ve
-    # uydunun da normal bulduğu günlerle karşılaştırılır. Böylece kuru günler referansı kendine
-    # çekmez ve hesap, sistemin her gün gerçekte çalıştığı biçimle (geleceği bilmeden) aynıdır.
+    # --- water: the reference is built CAUSALLY: each day is compared only with days BEFORE it that were unstressed in FAO-56 and
+    # that the satellite also found normal. This way dry days do not pull the reference towards themselves
+    # and the calculation matches how the system actually runs every day (without knowing the future).
     ref: list = []
 
     prev_dry = False
-    history: list = []          # yaprak değerlendirmesi için önceki değerlendirilebilir gözlemler
+    history: list = []          # previous assessable observations for the leaf assessment
     for a, o in evaluable:
-        # --- yapraklar: önceki gözlemlerin medyanına göre
+        # --- leaves: relative to the median of previous observations
         prior = history[-ASSESS_PRIOR_OBS:]
         if len(prior) >= 2:
             lai_prev = median(p.lai for p in prior)

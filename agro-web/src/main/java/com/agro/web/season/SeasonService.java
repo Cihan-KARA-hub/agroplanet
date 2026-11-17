@@ -56,7 +56,7 @@ public class SeasonService {
     @Transactional
     public SeasonResponse update(long id, UpdateSeasonRequest req) {
         Season s = access.requireOwned(id);
-        // kontrol, varlık değişmeden önce: sorgu oturumu boşaltırsa (flush) değişiklik henüz yazılmamış olsun
+        // the check is before the entity changes: if the query flushes the session, the change has not been written yet
         ensureNoOverlap(s.getFieldId(), req.plantingDate(), end(req.harvestDate(), req.expectedEnd()), id);
         s.reschedule(req.plantingDate(), req.expectedEnd(), req.harvestDate());
         s.setStageDays(toArray(req.stageDays()));
@@ -66,8 +66,8 @@ public class SeasonService {
     }
 
     /**
-     * Sezonu siler. Sulama, saha olayı ya da analiz sonucu bağlıysa veritabanı reddeder (409);
-     * bu, yanlışlıkla bir sezonun geçmişini kaybetmeyi önler.
+     * Deletes the season. If an irrigation, field event or analysis result is attached, the database rejects it (409);
+     * this prevents accidentally losing a season's history.
      */
     @Transactional
     public void delete(long id) {
@@ -82,7 +82,7 @@ public class SeasonService {
         }
     }
 
-    /** Sezonun bitişi: hasat, yoksa beklenen bitiş, yoksa açık uçlu (null). */
+    /** The end of the season: harvest, otherwise the expected end, otherwise open-ended (null). */
     private static LocalDate end(LocalDate harvest, LocalDate expectedEnd) {
         return harvest != null ? harvest : expectedEnd;
     }

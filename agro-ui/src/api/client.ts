@@ -1,6 +1,6 @@
-// fetch üzerine ince katman: kimlik başlığı, JSON, RFC 9457 hata gövdesi.
+// A thin layer over fetch: identity header, JSON, RFC 9457 error body.
 
-/** Sunucunun döndürdüğü hata: genel mesaj + alan bazında mesajlar. */
+/** The error the server returns: a general message + per-field messages. */
 export class ApiError extends Error {
   readonly status: number
   readonly fieldErrors: Record<string, string>
@@ -17,7 +17,7 @@ type UserIdProvider = () => number | null
 
 let currentUserId: UserIdProvider = () => null
 
-/** Kimlik kaynağını bağlar (bkz. auth/CurrentUser). Kimlik doğrulama gelince yalnızca burası değişir. */
+/** Connects the identity source (see auth/CurrentUser). When authentication arrives only this place changes. */
 export function setUserIdProvider(provider: UserIdProvider): void {
   currentUserId = provider
 }
@@ -29,7 +29,7 @@ interface ProblemDetail {
 }
 
 export interface RequestOptions {
-  /** Oturumdaki yerine bu kullanıcı adına (ör. girişte kullanıcıyı doğrulamak için). */
+  /** On behalf of this user instead of the one in the session (e.g. to verify the user at login). */
   asUser?: number
 }
 
@@ -63,7 +63,7 @@ export async function request<T>(method: string, path: string, body?: unknown,
   return (await readJson<T>(response)) as T
 }
 
-/** İkili içerik (ör. kimlik gerektiren harita görselleri): <img> başlık gönderemediği için fetch + blob. */
+/** Binary content (e.g. map images that need identity): since <img> cannot send headers, fetch + blob. */
 export async function fetchBlob(path: string): Promise<Blob> {
   const headers: Record<string, string> = {}
   const userId = currentUserId()

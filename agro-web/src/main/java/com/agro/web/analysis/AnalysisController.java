@@ -13,7 +13,7 @@ class AnalysisController {
         this.service = service;
     }
 
-    /** Sezon sayfasının bütün verisi: uydu, radar, su dengesi, tespitler, hastalık, haritalar, öneri. */
+    /** All data for the season page: satellite, radar, water balance, detections, disease, maps, recommendation. */
     @GetMapping("/api/seasons/{id}/analysis")
     SeasonAnalysis forSeason(@PathVariable long id) {
         return service.forSeason(id);

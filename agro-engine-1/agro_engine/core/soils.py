@@ -1,15 +1,15 @@
-"""Toprak su tutma özellikleri, FAO-56 Tablo 19 aralıklarının orta değerleri
-(θFC, θWP ve buharlaşma için REW).
+"""Soil water-holding properties, the middle values of the FAO-56 Table 19 ranges
+(θFC, θWP and REW for evaporation).
 
-θ değerleri m3/m3. Toprak analizi varsa onun değerleri kullanılmalı.
-Çiftçiye sorulacak basit seçim: hafif (kumlu), orta (tınlı), ağır (killi).
+θ values are m3/m3. If a soil analysis is available, its values should be used.
+A simple choice to ask the farmer: light (sandy), medium (loamy), heavy (clayey).
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 
 
-#: Buharlaşan yüzey katmanının kalınlığı, m (FAO-56: 0.10–0.15; 0.10 önerilen değer).
+#: Thickness of the evaporating surface layer, m (FAO-56: 0.10–0.15; 0.10 is the recommended value).
 ZE_M = 0.10
 
 
@@ -17,16 +17,16 @@ ZE_M = 0.10
 class Soil:
     name: str
     theta_fc: float  # tarla kapasitesi
-    theta_wp: float  # solma noktası
-    rew: float       # kolay buharlaşabilir su, mm (FAO-56 Tablo 19, aralık ortası)
+    theta_wp: float  # wilting point
+    rew: float       # readily evaporable water, mm (FAO-56 Table 19, middle of the range)
 
     def taw(self, root_depth_m: float) -> float:
-        """Toplam kullanılabilir su, mm (FAO-56 Denk. 82)."""
+        """Total available water, mm (FAO-56 Eq. 82)."""
         return 1000 * (self.theta_fc - self.theta_wp) * root_depth_m
 
     def tew(self, ze_m: float = ZE_M) -> float:
-        """Toplam buharlaşabilir su, mm (FAO-56 Denk. 73): yüzey katmanı tamamen ıslakken
-        toprağın kuruyana kadar buharlaştırabileceği su."""
+        """Total evaporable water, mm (FAO-56 Eq. 73): the water the soil can evaporate until dry
+        when the surface layer starts completely wet."""
         return 1000 * (self.theta_fc - 0.5 * self.theta_wp) * ze_m
 
 
@@ -42,5 +42,5 @@ SOILS: dict[str, Soil] = {
     "kil": Soil("Kil", 0.36, 0.22, 10),
 }
 
-# Çiftçi arayüzündeki üç basit seçenek
+# Three simple choices in the farmer UI
 SIMPLE_CHOICES = {"hafif": "kumlu_tin", "orta": "tin", "agir": "kil"}

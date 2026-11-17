@@ -14,7 +14,7 @@ import org.hibernate.generator.EventType;
 import org.locationtech.jts.geom.MultiPolygon;
 import org.locationtech.jts.geom.Point;
 
-/** Tarla. Alan ve merkez noktası veritabanında geometriden hesaplanır (generated column). */
+/** A field. The area and centre point are computed from the geometry in the database (generated column). */
 @Entity
 @Table(name = "field", schema = "app")
 public class Field {
@@ -82,7 +82,7 @@ public class Field {
         this.irrigationMethod = irrigationMethod;
     }
 
-    /** Arşivlenen tarla listelerde görünmez ve worker tarafından işlenmez; veriler silinmez. */
+    /** An archived field does not appear in lists and is not processed by the worker; data is not deleted. */
     public void archive(Instant when) {
         if (archivedAt == null) {
             archivedAt = when;

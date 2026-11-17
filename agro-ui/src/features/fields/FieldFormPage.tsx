@@ -8,7 +8,7 @@ import { BoundaryEditor } from '../../components/BoundaryEditor'
 import { Card, ErrorBox, Loading, Select } from '../../components/ui'
 import { IRRIGATION_LABELS, SOIL_LABELS, options } from '../../labels'
 
-/** Yeni tarla (/fields/new) ya da mevcut tarlayı düzenleme (/fields/:id/edit). */
+/** New field (/fields/new) or editing an existing field (/fields/:id/edit). */
 export function FieldFormPage() {
   const { id } = useParams()
   const editing = id !== undefined
@@ -23,7 +23,7 @@ export function FieldFormPage() {
 
   if (existing.loading) return <Loading />
   if (existing.error) return <ErrorBox error={existing.error} />
-  // form, yüklenen tarlayla başlar; başka tarlaya geçilirse key sayesinde sıfırdan kurulur
+  // the form starts with the loaded field; if another field is switched to, it is rebuilt from scratch thanks to the key
   return <FieldForm key={existing.data?.id ?? 'new'} initial={existing.data} context={context} />
 }
 

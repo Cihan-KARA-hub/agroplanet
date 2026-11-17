@@ -1,19 +1,19 @@
-"""py -m agro_engine worker: veritabanındaki tarlaları işleyip sonuçları engine şemasına yazar.
+"""py -m agro_engine worker: processes the fields in the database and writes the results to the engine schema.
 
-Günde bir kez (ör. sabah 04:00) zamanlanmış görev olarak çalışır. İlk çalıştırmada her tarlanın
-bütün sezonlarını (geçmiş sezonlar dahil) işler; sonraki çalıştırmalarda uydu görüntüleri
-önbellekten gelir, yalnızca yeni geçişler indirilir.
+Runs as a scheduled job once a day (e.g. 04:00). On the first run it processes all seasons
+of every field (including past seasons); on later runs the satellite images
+come from the cache and only new passes are downloaded.
 
-Bağlantı ve görsel klasörü ortam değişkenlerinden (agro-web ile aynı değerler):
+The connection and image folder come from environment variables (same values as agro-web):
     AGRO_DB_URL     postgresql://agro_engine:agro_engine_dev@localhost:5432/agro
     AGRO_ASSET_DIR  ~/agro-data/assets
 
-Örnekler:
+Examples:
     py -m agro_engine worker
     py -m agro_engine worker --field 2
-    py -m agro_engine worker --cevrimdisi --atla radar     (yalnızca önbellekle, radarsız)
+    py -m agro_engine worker --cevrimdisi --atla radar     (cache only, without radar)
 
-Kurulum: py -m pip install "psycopg[binary]" (ve uydu/radar ekleri: README)
+Installation: py -m pip install "psycopg[binary]" (and the satellite/radar extras: README)
 """
 from __future__ import annotations
 

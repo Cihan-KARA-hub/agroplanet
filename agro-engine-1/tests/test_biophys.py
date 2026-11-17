@@ -1,4 +1,4 @@
-"""ESA biyofiziksel işlemcisinin numpy uygulaması: ESA'nın test vakalarına karşı doğrulama."""
+"""numpy implementation of the ESA biophysical processor: validation against ESA's test cases."""
 import os
 import unittest
 
@@ -7,7 +7,7 @@ import numpy as np
 from agro_engine.optical.biophys import Angles, INPUT_BANDS, coeff_set, compute, load_net
 
 DATA = os.path.join(os.path.dirname(__file__), "data", "biophys")
-# ESA test dosyası 5 anlamlı basamak verir: mutlak tolerans çıktı ölçeğine göre
+# The ESA test file gives 5 significant digits: the absolute tolerance is according to the output scale
 TOL = {"LAI": 1e-3, "LAI_Cab": 0.15, "FCOVER": 1e-3, "FAPAR": 1e-3}
 
 
@@ -19,7 +19,7 @@ class TestAgainstEsaTestCases(unittest.TestCase):
                     t = np.genfromtxt(os.path.join(DATA, f"{p}_{v}.csv"), delimiter=",")
                     t = t[~np.isnan(t).any(axis=1)]
                     net = load_net(v, p)
-                    y = np.clip(net.raw(t[:, :11]), net.out_min, net.out_max)   # ESA: sınıra çekilmiş
+                    y = np.clip(net.raw(t[:, :11]), net.out_min, net.out_max)   # ESA: clamped to the limit
                     self.assertLess(np.abs(y - t[:, 11]).max(), tol)
 
     def test_platform_mapping(self):
@@ -31,7 +31,7 @@ class TestAgainstEsaTestCases(unittest.TestCase):
 
 
 def canopy(soil_frac):
-    """Basit karışım: yoğun yeşil bitki ile kuru toprak spektrumunun doğrusal karışımı (8 bant)."""
+    """Simple mixture: a linear mix of a dense green plant spectrum and a dry soil spectrum (8 bands)."""
     veg = np.array([0.06, 0.03, 0.10, 0.30, 0.40, 0.45, 0.20, 0.09])
     soil = np.array([0.12, 0.16, 0.19, 0.21, 0.23, 0.25, 0.32, 0.28])
     return soil_frac * soil + (1 - soil_frac) * veg
@@ -55,7 +55,7 @@ class TestPhysicalConsistency(unittest.TestCase):
     def test_leaf_ratios_need_enough_leaves(self):
         bp = self.run_pixels([canopy(0.95), canopy(0.0)])
         cab = bp.leaf_chlorophyll(lai_min=1.0)[0]
-        self.assertTrue(np.isnan(cab[0]))              # neredeyse çıplak: oran hesaplanmaz
+        self.assertTrue(np.isnan(cab[0]))              # almost bare: ratio is not computed
         self.assertTrue(10 < cab[1] < 100)             # µg/cm² yaprak: tipik 20–70
 
     def test_outside_mask_is_nan(self):
@@ -95,5 +95,5 @@ class TestAngles(unittest.TestCase):
         from datetime import datetime, timezone
         from agro_engine.optical.angles import solar_position
         z, az = solar_position(datetime(2026, 6, 21, 9, 38, tzinfo=timezone.utc), 40.65, 35.83)
-        self.assertAlmostEqual(z, 90 - (90 - 40.65 + 23.44), delta=0.3)   # Amasya, yaz gündönümü öğlen
+        self.assertAlmostEqual(z, 90 - (90 - 40.65 + 23.44), delta=0.3)   # Amasya, summer solstice noon
         self.assertAlmostEqual(az, 180, delta=2)

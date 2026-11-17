@@ -18,8 +18,8 @@ import org.hibernate.generator.EventType;
 import org.hibernate.type.SqlTypes;
 
 /**
- * Bir tarlanın bir ekim dönemi. Su dengesi, öneriler ve hastalık riski sezona bağlıdır.
- * Hasat tarihi girilmemiş sezon açık sayılır; aynı tarlada yeni sezon için önce kapatılmalıdır.
+ * One sowing period of a field. The water balance, recommendations and disease risk are tied to the season.
+ * A season without a harvest date counts as open; it must be closed first for a new season on the same field.
  */
 @Entity
 @Table(name = "season", schema = "app")
@@ -44,7 +44,7 @@ public class Season {
     @Column(name = "harvest_date")
     private LocalDate harvestDate;
 
-    /** Dönem uzunlukları (gün): başlangıç, gelişme, orta, son. Boşsa ürünün varsayılanı. */
+    /** Stage lengths (days): initial, development, mid, late. If empty, the crop's default. */
     @JdbcTypeCode(SqlTypes.ARRAY)
     @Column(name = "stage_days")
     private Integer[] stageDays;
@@ -61,7 +61,7 @@ public class Season {
     @Column(name = "created_at", insertable = false, updatable = false)
     private Instant createdAt;
 
-    /** Desteklenen ürünlerin hiçbiri bir yıldan uzun sürmez; daha uzunu büyük olasılıkla yanlış yıl. */
+    /** None of the supported crops lasts longer than a year; anything longer is most likely the wrong year. */
     public static final int MAX_SEASON_DAYS = 365;
 
     static boolean tooLong(LocalDate planting, LocalDate end) {
@@ -78,7 +78,7 @@ public class Season {
         this.plantingDate = plantingDate;
     }
 
-    /** Takvimi değiştirir; tarih sırası tutarsızsa reddeder. */
+    /** Changes the calendar; rejects it if the date order is inconsistent. */
     public void reschedule(LocalDate plantingDate, LocalDate expectedEnd, LocalDate harvestDate) {
         if (expectedEnd != null && expectedEnd.isBefore(plantingDate)) {
             throw new ValidationException("Beklenen bitiş ekimden önce olamaz.");
@@ -115,7 +115,7 @@ public class Season {
         return harvestDate == null;
     }
 
-    /** Sezonun bittiği gün (hasat, yoksa beklenen bitiş); ikisi de yoksa açık uçlu (null). */
+    /** The last day of the season (harvest, otherwise the expected end); open-ended (null) if neither exists. */
     public LocalDate endOrNull() {
         return harvestDate != null ? harvestDate : expectedEnd;
     }

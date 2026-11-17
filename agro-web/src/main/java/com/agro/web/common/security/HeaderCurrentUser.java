@@ -7,15 +7,15 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Component;
 
 /**
- * GEÇİCİ, yalnızca geliştirme için: kullanıcıyı {@code X-User-Id} başlığından okur.
- * Kimlik doğrulama yok; canlıya çıkmadan önce Spring Security ile değiştirilecek.
+ * TEMPORARY, for development only: reads the user from the {@code X-User-Id} header.
+ * There is no authentication; it will be replaced with Spring Security before going live.
  */
 @Component
 class HeaderCurrentUser implements CurrentUser {
 
     static final String HEADER = "X-User-Id";
 
-    private final HttpServletRequest request;   // istek kapsamlı vekil (proxy) enjekte edilir
+    private final HttpServletRequest request;   // a request-scoped proxy is injected
 
     HeaderCurrentUser(HttpServletRequest request) {
         this.request = request;

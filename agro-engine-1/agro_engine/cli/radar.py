@@ -1,15 +1,15 @@
-"""py -m agro_engine radar: Sentinel-1 ile tarla ıslaklığı, yağmur ve sulama tespiti.
+"""py -m agro_engine radar: field wetness, rain and irrigation detection with Sentinel-1.
 
-Veri: Microsoft Planetary Computer, sentinel-1-rtc (arazi düzeltmeli, ücretsiz).
+Data: Microsoft Planetary Computer, sentinel-1-rtc (terrain-corrected, free).
 Kurulum: py -m pip install planetary-computer pystac-client odc-stac rasterio pyproj shapely matplotlib
 
-Örnek:
+Example:
     py -m agro_engine radar --geojson sogan.geojson --start 2026-03-01 --end 2026-10-15 \\
         --out ciktilar/radar/sogan_radar --sulamalar sulamalar_sogan.csv
 
-Sınırlar: Sentinel-1 bu enlemde aynı yörüngeden ~6–12 günde bir geçer; birkaç yörünge
-birlikte ~2–4 günde bir. Kumlu toprakta ıslaklık 1–3 günde kaybolduğu için bazı
-sulamalar arada kalıp görünmeyebilir. Gür bitki örtüsünün altında hassasiyet düşer.
+Limits: at this latitude Sentinel-1 passes over the same orbit every ~6–12 days; several orbits
+together every ~2–4 days. Because wetness disappears in 1–3 days on sandy soil, some
+irrigations may fall in between and not be seen. Sensitivity drops under dense vegetation.
 """
 from __future__ import annotations
 

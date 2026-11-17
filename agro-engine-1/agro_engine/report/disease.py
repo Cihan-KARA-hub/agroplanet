@@ -1,4 +1,4 @@
-"""Hastalık riski şeridi."""
+"""Disease risk strip."""
 from __future__ import annotations
 
 from . import plt as _plt

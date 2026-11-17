@@ -1,16 +1,16 @@
-"""Hava verisine dayalı hastalık riski (kışlık buğday ve arpa), ilk sürüm.
+"""Disease risk based on weather data (winter wheat and barley), first version.
 
-Uydu hastalığı teşhis edemez; ama çoğu yaprak ve başak hastalığı belirli sıcaklık
-ve yaprak ıslaklığı koşullarında enfeksiyon yapar. Bu modül saatlik hava verisinden
-"enfeksiyona uygun gün"leri sayar ve son 14 gündeki birikimden risk seviyesi çıkarır.
+A satellite cannot diagnose disease; but most leaf and ear diseases infect under certain temperature
+and leaf wetness conditions. This module counts the "days suitable for infection" from hourly weather data
+and derives a risk level from the accumulation over the last 14 days.
 
-Kurallar literatürdeki genel eşiklerin basitleştirilmiş hâlidir; YAKLAŞIKTIR ve
-yerel gözlemle (tarlada görülen hastalık, ilaçlama tarihleri, il müdürlüğü
-tahmin-uyarı bültenleri) kalibre edilmelidir. Tek başına ilaçlama kararı için
-kullanılmamalı; "tarlaya bak" uyarısı olarak tasarlanmıştır.
+The rules are simplified versions of general literature thresholds; they are APPROXIMATE and
+must be calibrated with local observation (disease seen in the field, spraying dates, provincial directorate
+forecast-warning bulletins). They should not be used on their own for a spraying decision;
+they are designed as a "go and look at the field" warning.
 
-Yaprak ıslaklığı yaklaşımı: bir saat, bağıl nem >= %90 ise ya da o saatte
->= 0.1 mm yağış varsa "ıslak" sayılır.
+Leaf wetness approximation: an hour counts as "wet" if the relative humidity is >= 90% or there is
+>= 0.1 mm of rain in that hour.
 """
 from __future__ import annotations
 
@@ -64,7 +64,7 @@ def by_day(hours: list[Hour]) -> dict[date, list[Hour]]:
 
 
 def longest_wet_run(hours: list[Hour], tmin: float, tmax: float) -> int:
-    """Sıcaklığı [tmin, tmax] aralığında kalan en uzun kesintisiz ıslak saat sayısı."""
+    """The longest uninterrupted number of wet hours with temperature within [tmin, tmax]."""
     best = run = 0
     for h in hours:
         if is_wet(h) and tmin <= h.temp <= tmax:
@@ -77,7 +77,7 @@ def longest_wet_run(hours: list[Hour], tmin: float, tmax: float) -> int:
 
 def favourable_days(hours: list[Hour], disease: Disease,
                     flowering: tuple[date, date] | None = None) -> dict[date, bool]:
-    """Her gün için: bu hastalık için enfeksiyona uygun mu?"""
+    """For each day: is it suitable for infection by this disease?"""
     days = by_day(hours)
     keys = sorted(days)
     out: dict[date, bool] = {}
@@ -88,7 +88,7 @@ def favourable_days(hours: list[Hour], disease: Disease,
             mean_t = sum(h.temp for h in hs) / len(hs)
             rain = sum(h.precip for h in hs)
             if disease.key == "sari_pas":
-                # gece ıslaklığı gün sınırını aşar: önceki günün akşamını da kat
+                # night wetness crosses the day boundary: include the previous day's evening as well
                 prev = days.get(d - timedelta(days=1), [])[-6:]
                 ok = longest_wet_run(prev + hs, 7, 15) >= 6
             elif disease.key == "kahverengi_pas":
@@ -109,7 +109,7 @@ def favourable_days(hours: list[Hour], disease: Disease,
 
 def risk_levels(fav: dict[date, bool], window: int = 14, high: int = 4,
                 medium: int = 2) -> dict[date, str]:
-    """Son `window` gündeki uygun gün sayısından risk: 'yüksek' | 'orta' | 'düşük'."""
+    """Risk from the number of suitable days in the last `window` days: 'yüksek' | 'orta' | 'düşük' (high | medium | low)."""
     keys = sorted(fav)
     out = {}
     for i, d in enumerate(keys):
@@ -119,7 +119,7 @@ def risk_levels(fav: dict[date, bool], window: int = 14, high: int = 4,
 
 
 def high_periods(levels: dict[date, str], level: str = "yüksek") -> list[tuple[date, date]]:
-    """Ardışık 'yüksek' günleri dönemlere birleştirir."""
+    """Merges consecutive 'yüksek' (high) days into periods."""
     periods, start, prev = [], None, None
     for d in sorted(levels):
         if levels[d] == level:
@@ -135,10 +135,10 @@ def high_periods(levels: dict[date, str], level: str = "yüksek") -> list[tuple[
 
 
 def flowering_from_ndvi(obs: list[tuple[date, float]]) -> tuple[date, date] | None:
-    """Tahılda NDVI genelde sapa kalkma–başaklanma civarında zirve yapar; çiçeklenme
-    bundan sonra gelir. Pencere: zirveden 7 gün sonra başlar, 35 gün sonrasına kadar.
-    Zirve düzlüğü (zirvenin 0.02 yakınındaki son gözlem) esas alınır, çünkü gür
-    bitkide NDVI haftalarca aynı seviyede kalabilir."""
+    """In cereals NDVI usually peaks around stem elongation–heading; flowering
+    comes after that. Window: starts 7 days after the peak and runs until 35 days after.
+    The peak plateau (the last observation within 0.02 of the peak) is used, because in dense
+    vegetation NDVI can stay at the same level for weeks."""
     spring = [(d, v) for d, v in obs if d.month in (3, 4, 5, 6) and 0 <= v <= 1]
     if not spring:
         return None
@@ -150,13 +150,13 @@ def flowering_from_ndvi(obs: list[tuple[date, float]]) -> tuple[date, date] | No
 @dataclass
 class DiseaseResult:
     disease: Disease
-    favourable: dict[date, bool]          # gün -> enfeksiyona uygun mu
-    levels: dict[date, str]               # gün -> 'yüksek' | 'orta' | 'düşük'
-    periods: list[tuple[date, date]]      # yüksek riskli dönemler
+    favourable: dict[date, bool]          # day -> suitable for infection?
+    levels: dict[date, str]               # day -> 'yüksek' (high) | 'orta' (medium) | 'düşük' (low)
+    periods: list[tuple[date, date]]      # high-risk periods
 
 
 def analyse(hours: list[Hour], crop: str, flowering=None) -> dict[str, DiseaseResult]:
-    """Ürüne uygun her hastalık için günlük risk; anahtar hastalık kodu."""
+    """Daily risk for every disease suited to the crop; the key is the disease code."""
     res = {}
     for dz in DISEASES:
         if crop not in dz.crops:

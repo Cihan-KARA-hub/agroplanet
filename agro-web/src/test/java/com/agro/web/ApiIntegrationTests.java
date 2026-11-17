@@ -26,15 +26,15 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Uçtan uca API testleri: gerçek PostgreSQL + PostGIS'e karşı (docker compose up -d).
- * Her test kendi işleminde çalışır ve sonunda geri alınır; veritabanında iz bırakmaz.
+ * End-to-end API tests: against a real PostgreSQL + PostGIS (docker compose up -d).
+ * Each test runs in its own transaction and is rolled back at the end; it leaves no trace in the database.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
 class ApiIntegrationTests {
 
-    /** Buğday 2 tarlası: ~75.400 m². */
+    /** The wheat 2 field: ~75,400 m². */
     private static final String FIELD = """
             {"name": "Buğday 2", "irrigationMethod": "salma", "geometry": {"type": "Polygon", "coordinates":
              [[[35.4950478, 40.7556371], [35.4974082, 40.7547034], [35.4962018, 40.7534517], [35.4953625, 40.7526636],
@@ -135,7 +135,7 @@ class ApiIntegrationTests {
         createSeason(field, "{\"crop\": \"aycicegi\", \"plantingDate\": \"2026-06-28\"}")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.open", is(true)));
-        // açık sezon varken sonrasına yeni sezon açılamaz
+        // a new season cannot be opened after an open season
         createSeason(field, "{\"crop\": \"bugday\", \"plantingDate\": \"2026-10-20\"}")
                 .andExpect(status().isConflict());
     }
@@ -149,7 +149,7 @@ class ApiIntegrationTests {
                 .andExpect(status().isBadRequest());
         createSeason(field, "{\"crop\": \"kanola\", \"plantingDate\": \"2027-09-15\"}")
                 .andExpect(status().isCreated());
-        // yanlış yıl: 25.10.2024 → 27.06.2026
+        // wrong year: 25.10.2024 → 27.06.2026
         createSeason(field, "{\"crop\": \"bugday\", \"plantingDate\": \"2024-10-25\", \"harvestDate\": \"2026-06-27\"}")
                 .andExpect(status().isBadRequest());
     }
@@ -176,7 +176,7 @@ class ApiIntegrationTests {
                 .andExpect(jsonPath("$.crop", is("bugday")));
     }
 
-    // ---------------------------------------------------------------- sulama ve olay
+    // ---------------------------------------------------------------- irrigation and event
 
     @Test
     void irrigationMustFallInsideSeason() throws Exception {
@@ -215,7 +215,7 @@ class ApiIntegrationTests {
                 .andExpect(jsonPath("$[0].kind", is("dolu")));
     }
 
-    // ---------------------------------------------------------------- yardımcılar
+    // ---------------------------------------------------------------- helpers
 
     private long newUser(String email) throws Exception {
         return idOf(mvc.perform(post("/api/users").contentType(MediaType.APPLICATION_JSON)

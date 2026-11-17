@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fetchBlob } from '../api/client'
 
-/** Kimlik gerektiren bir görseli indirip geçici bir URL'ye çevirir; bileşen kapanınca serbest bırakır. */
+/** Downloads an image that needs identity and turns it into a temporary URL; releases it when the component closes. */
 export function useBlobUrl(path: string | null): string | null {
   const [url, setUrl] = useState<string | null>(null)
   useEffect(() => {

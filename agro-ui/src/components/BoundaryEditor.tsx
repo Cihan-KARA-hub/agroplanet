@@ -10,11 +10,11 @@ import { toFeature } from '../geo'
 interface Props {
   value: GeoJsonGeometry | null
   onChange: (geometry: GeoJsonGeometry | null) => void
-  /** Yeni tarla çizerken referans olsun diye diğer tarlalar soluk gösterilir. */
+  /** Other fields are shown faded as a reference when drawing a new field. */
   context?: GeoJsonGeometry[]
 }
 
-/** Haritada tarla sınırı çizme ve düzenleme (köşeleri sürükleyerek). */
+/** Drawing and editing the field boundary on the map (by dragging the corners). */
 export function BoundaryEditor({ value, onChange, context = [] }: Props) {
   const fitTo = value ? [value] : context
   return (
@@ -50,7 +50,7 @@ function Draw({ value, onChange }: Props) {
     changeRef.current = onChange
   })
 
-  // araç çubuğu ve olaylar: bir kez
+  // toolbar and events: once
   useEffect(() => {
     const g = L.featureGroup().addTo(map)
     group.current = g
@@ -73,14 +73,14 @@ function Draw({ value, onChange }: Props) {
       (layer as L.Polygon).toGeoJSON().geometry as unknown as GeoJsonGeometry
 
     const onCreate = (e: { layer: L.Layer }) => {
-      g.clearLayers()                 // tek sınır: yeni çizim eskisinin yerine geçer
+      g.clearLayers()                 // single boundary: a new drawing replaces the old one
       e.layer.remove()
       g.addLayer(e.layer)
       e.layer.on('pm:edit', () => emit(geometryOf(e.layer)))
       emit(geometryOf(e.layer))
     }
     const onRemove = () => {
-      g.clearLayers()                 // tek sınır vardı, o da silindi
+      g.clearLayers()                 // there was a single boundary and it was deleted
       emit(null)
     }
     map.on('pm:create', onCreate)
@@ -93,8 +93,8 @@ function Draw({ value, onChange }: Props) {
     }
   }, [map])
 
-  // dışarıdan gelen değer (ör. mevcut tarla) değiştiyse katmanı yeniden kur;
-  // değer zaten bu bileşenin kendi çizimiyse dokunma (düzenleme modu bozulmasın)
+  // if the value from outside (e.g. the existing field) changed, rebuild the layer;
+  // if the value is already this component's own drawing, do not touch it (so that edit mode is not broken)
   useEffect(() => {
     const g = group.current
     if (!g || value === lastEmitted.current) return

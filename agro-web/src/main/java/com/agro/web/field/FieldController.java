@@ -51,7 +51,7 @@ class FieldController {
         return service.update(id, req);
     }
 
-    /** Tarlayı arşivler (kalıcı silme yok). */
+    /** Archives the field (there is no permanent deletion). */
     @DeleteMapping("/{id}")
     ResponseEntity<Void> archive(@PathVariable long id) {
         service.archive(id);

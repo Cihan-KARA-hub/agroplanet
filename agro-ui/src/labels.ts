@@ -1,4 +1,4 @@
-// Kodların Türkçe karşılıkları (sunucu kodları değişmez, yalnızca gösterim).
+// Turkish equivalents of the codes (server codes do not change, only the display).
 import type { Crop, FieldEventKind, IrrigationMethod, SoilTexture } from './api/types'
 
 export const SOIL_LABELS: Record<SoilTexture, string> = {
@@ -44,7 +44,7 @@ export const EVENT_LABELS: Record<FieldEventKind, string> = {
   diger: 'Diğer',
 }
 
-/** Seçim kutuları için [kod, etiket] listesi. */
+/** A [code, label] list for select boxes. */
 export function options<K extends string>(labels: Record<K, string>): [K, string][] {
   return Object.entries(labels) as [K, string][]
 }
@@ -60,13 +60,13 @@ export function formatDate(iso: string | null | undefined): string {
 
 export function formatNumber(n: number | null | undefined, digits = 0): string {
   if (n == null) return '—'
-  // -0,3 yuvarlanınca "-0" olmasın
+  // so that -0.3 does not become "-0" when rounded
   const f = 10 ** digits
   if (Math.round(n * f) === 0) n = 0
   return n.toLocaleString('tr-TR', { maximumFractionDigits: digits, minimumFractionDigits: digits })
 }
 
-/** Modelin tespit türleri (worker'daki DropKind ve radar sınıfları). */
+/** The model's detection types (the worker's DropKind and radar classes). */
 export const DETECTION_LABELS: Record<string, string> = {
   ani: 'Ani düşüş (dolu, sel, don ya da hastalık olabilir)',
   olgunlasma_hizlanan: 'Olgunlaşmada hızlanan düşüş',
@@ -95,13 +95,13 @@ export const STEP_STATUS_LABELS: Record<string, string> = {
   running: 'sürüyor',
 }
 
-/** "2026-06-27" -> "27 Haz" (grafik eksenleri için kısa). */
+/** "2026-06-27" -> "27 Haz" (short, for chart axes). */
 export function formatShortDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number)
   return new Date(y, m - 1, d).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })
 }
 
-/** ISO gün -> zaman damgası (grafiklerde ortak zaman ekseni). */
+/** ISO day -> timestamp (common time axis in charts). */
 export function dayToTime(iso: string): number {
   const [y, m, d] = iso.split('-').map(Number)
   return Date.UTC(y, m - 1, d)
@@ -111,7 +111,7 @@ export function timeToDay(t: number): string {
   return new Date(t).toISOString().slice(0, 10)
 }
 
-/** Bitki ve su değerlendirmesi (agro_engine/analysis/assessment.py). */
+/** Crop and water assessment (agro_engine/analysis/assessment.py). */
 export const CANOPY_LABELS: Record<string, string> = {
   normal: 'Yapraklar normal',
   sararma: 'Yapraklar sararıyor',

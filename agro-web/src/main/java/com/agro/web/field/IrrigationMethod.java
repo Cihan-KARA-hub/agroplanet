@@ -7,7 +7,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
 
 import jakarta.persistence.Converter;
 
-/** Sulama yöntemi. {@link #NONE} yalnızca tarla için (kuru tarım); bir sulama kaydının yöntemi olamaz. */
+/** Irrigation method. {@link #NONE} is only for a field (rain-fed farming); it cannot be the method of an irrigation record. */
 public enum IrrigationMethod implements CodedEnum {
     DRIP("damla"), SPRINKLER("yagmurlama"), FLOOD("salma"), NONE("yok");
 

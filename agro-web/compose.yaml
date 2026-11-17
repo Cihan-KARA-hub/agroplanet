@@ -1,11 +1,11 @@
-# Geliştirme veritabanı: PostgreSQL 16 + PostGIS 3.4
+# Development database: PostgreSQL 16 + PostGIS 3.4
 #
-#   docker compose up -d        başlat
+#   docker compose up -d        start
 #   docker compose down         durdur (veri korunur)
-#   docker compose down -v      durdur ve veriyi sil (bootstrap baştan çalışır)
+#   docker compose down -v      stop and delete the data (the bootstrap runs from scratch)
 #
-# İlk açılışta docker/initdb altındaki betikler sırayla çalışır: eklentiler, roller,
-# şemalar ve yetkiler. Tabloları Spring açılışında Flyway oluşturur.
+# On first start the scripts under docker/initdb run in order: extensions, roles,
+# schemas and grants. Flyway creates the tables when Spring starts.
 services:
   db:
     image: postgis/postgis:16-3.4

@@ -1,4 +1,4 @@
-"""Olay öncesi / sonrası NDVI karşılaştırması (dolu, sel, don hasarı)."""
+"""Before / after NDVI comparison of an event (hail, flood, frost damage)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -28,7 +28,7 @@ def _choice(cube: Cube, i: int, mask, gap: int) -> SceneChoice:
 
 def best_scene(cube: Cube, mask, target: date, after: bool, window: int, min_valid: float,
                exclude=()) -> SceneChoice | None:
-    """Olaydan önce (after=False) ya da sonra en yakın, yeterince bulutsuz sahne."""
+    """The nearest sufficiently cloud-free scene before (after=False) or after the event."""
     best = None
     for i, day in enumerate(cube.days):
         if day in exclude:
@@ -56,7 +56,7 @@ class DamageStats:
     ndvi_before: float = float("nan")
     ndvi_after: float = float("nan")
     median_change: float = float("nan")
-    frac_drop_010: float = 0.0     # NDVI'ı 0.10'dan fazla düşen alan oranı
+    frac_drop_010: float = 0.0     # fraction of the area where NDVI dropped by more than 0.10
     frac_drop_020: float = 0.0
 
 

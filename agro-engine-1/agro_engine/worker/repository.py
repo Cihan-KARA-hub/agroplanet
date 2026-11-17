@@ -1,8 +1,8 @@
-"""Veritabanı erişimi: app şemasından okur, engine şemasına yazar (agro_engine rolüyle).
+"""Database access: reads from the app schema, writes to the engine schema (with the agro_engine role).
 
-Bütün yazmalar doğal anahtar üzerinden upsert'tür; bir sezonu yeniden işlemek satırları günceller.
-Bir sezona ait "liste" sonuçları (olaylar, hastalık riski) sezon için silinip yeniden yazılır,
-böylece yeni veriyle kaybolan bir tespit veritabanında asılı kalmaz.
+All writes are upserts on the natural key; reprocessing a season updates the rows.
+A season's "list" results (events, disease risk) are deleted and rewritten for the season,
+so that a detection that disappears with new data does not hang around in the database.
 """
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ class EngineRepository:
                     seasons[sid].irrigations.append(IrrigationRecord(day, float(mm), method))
         return fields
 
-    # ------------------------------------------------------------------ çalışma kaydı
+    # ------------------------------------------------------------------ run record
     def start_run(self) -> int:
         with self.conn.cursor() as cur:
             cur.execute("INSERT INTO engine.run(status, engine_version) VALUES ('running', %s) RETURNING id",
@@ -112,18 +112,18 @@ class EngineRepository:
             [(field_id, issued_on, w.day, w.tmin, w.tmax, w.precip, w.et0, w.rs, w.u2, w.rh_min) for w in days])
 
     def weather_between(self, field_id: int, start: date, end: date) -> list[tuple[date, float, float]]:
-        """(gün, et0, yağış): radar sınıflaması için."""
+        """(day, et0, rain): for radar classification."""
         return [(d, e, p) for d, e, p, _, _ in self.weather_days(field_id, start, end)]
 
     def weather_days(self, field_id: int, start: date, end: date) -> list[tuple]:
-        """(gün, et0, yağış, u2, RHmin): su dengesi için (iklim verisi eski kayıtlarda boş olabilir)."""
+        """(day, et0, rain, u2, RHmin): for the water balance (climate data may be empty in old records)."""
         with self.conn.cursor() as cur:
             cur.execute("""SELECT day, et0_mm, precip_mm, u2_ms, rh_min FROM engine.weather_daily
                             WHERE field_id = %s AND day BETWEEN %s AND %s ORDER BY day""",
                         (field_id, start, end))
             return [(d, float(e), float(p), _f(u), _f(rh)) for d, e, p, u, rh in cur.fetchall()]
 
-    # ------------------------------------------------------------------ uydu ve radar
+    # ------------------------------------------------------------------ satellite and radar
     OPTICAL_COLUMNS = ("valid_frac", "ndvi", "ndmi", "ndvi_p10", "ndvi_p90", "ndre", "ndre_p10", "ndre_p90",
                        "blue", "aot", "hazy", "note", "lai", "lai_p10", "lai_p90", "ccc", "cwc", "fcover",
                        "fapar", "cab", "cw", "bio_domain", "bio_low_confidence", "angles_approx", "ndyi")
@@ -152,7 +152,7 @@ class EngineRepository:
               None if r.vv_anomaly != r.vv_anomaly else r.vv_anomaly, r.pixels, self.version) for r in rows])
 
     def replace_detections(self, field_id: int, kind: str, start: date, end: date, rows) -> None:
-        """Pencere içindeki bu türden tespitleri yenileriyle değiştirir.
+        """Replaces the detections of this kind within the window with the new ones.
         rows: (season_id, subtype, day_from, day_to, magnitude, patchy, details)"""
         with self.conn.cursor() as cur:
             cur.execute("""DELETE FROM engine.detection
@@ -169,7 +169,7 @@ class EngineRepository:
             [(field_id, sid, kind, sub, d0, d1, mag, patchy, json.dumps(details), self.version)
              for sid, sub, d0, d1, mag, patchy, details in rows])
 
-    # ------------------------------------------------------------------ sezon sonuçları
+    # ------------------------------------------------------------------ season results
     def replace_water_balance(self, season_id: int, history, kc_source) -> None:
         with self.conn.cursor() as cur:
             cur.execute("DELETE FROM engine.water_balance_daily WHERE season_id = %s", (season_id,))
@@ -230,9 +230,9 @@ class EngineRepository:
     def upsert_asset(self, field_id: int, season_id: int | None, day: date | None, kind: str, fmt: str,
                      key: str, bounds_wkt: str | None, width: int, height: int) -> None:
         with self.conn.cursor() as cur:
-            # Dosya adı (storage_key) tekil ve belirleyici. Aynı dosya daha önce başka bir doğal
-            # anahtarla (ör. sezonu değişmiş bir günün haritası) kaydedildiyse o eski kayıt kalkar;
-            # yoksa ON CONFLICT yalnızca doğal anahtara baktığı için dosya adı çakışması patlar.
+            # The file name (storage_key) is unique and deterministic. If the same file was previously saved under another natural
+            # key (e.g. the map of a day whose season changed), that old record is removed;
+            # otherwise, because ON CONFLICT only looks at the natural key, a file name collision would blow up.
             cur.execute("""
                 DELETE FROM engine.asset
                  WHERE storage_key = %s

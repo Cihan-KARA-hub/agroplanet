@@ -1,4 +1,4 @@
-"""Bir tarla için uydu verisini hazırlar: arama, önbellek, tarla maskesi."""
+"""Prepares satellite data for a field: search, cache, field mask."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -16,7 +16,7 @@ from . import cache, stac
 class FieldScene:
     geom: FieldGeom
     cube: cache.Cube
-    mask: np.ndarray          # tarla içi (kenardan içeri çekilmiş) pikseller
+    mask: np.ndarray          # pixels inside the field (pulled in from the edge)
 
     @property
     def pixels(self) -> int:

@@ -142,7 +142,7 @@ button.link.danger { color: var(--danger); }
 .strip-axis { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); }
 .recharts-wrapper { font-size: 0.8rem; }
 
-/* ---- sezon analizi: gün gezgini ---- */
+/* ---- season analysis: day explorer ---- */
 .explorer { outline: none; }
 .explorer:focus-visible { box-shadow: 0 0 0 2px var(--primary); border-radius: 8px; }
 .explorer-bar, .explorer-nav { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 0.6rem; }
@@ -212,7 +212,7 @@ button.link.danger { color: var(--danger); }
 .months { margin-top: 0.5rem; }
 .bar-cell { display: inline-block; height: 8px; background: #5aa0d8; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
 
-/* ---- yapraklar ve su ---- */
+/* ---- leaves and water ---- */
 .assessment { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin: 0.5rem 0 0.2rem; }
 tr.clickable { cursor: pointer; }
 tr.clickable:hover { background: var(--bg); }

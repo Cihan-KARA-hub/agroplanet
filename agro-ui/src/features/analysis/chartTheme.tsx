@@ -1,16 +1,16 @@
-// Grafiklerin ortak dili: renk rolleri, eksenler, ipucu kutusu, kart düzeni.
+// The common language of the charts: colour roles, axes, tooltip, card layout.
 //
-// Renkler dataviz doğrulayıcısından geçti (renk körlüğü dahil, her çift birbirinden ayrılır):
-// yeşillik = camgöbeği, klorofil = turuncu, su = mavi (aynı grafikte birlikte görünebilenler).
-// Camgöbeği açık zeminde 3:1'in altında: çizgileri her zaman doğrudan etiketliyoruz.
+// The colours passed the dataviz validator (including colour blindness, every pair can be told apart):
+// greenness = cyan, chlorophyll = orange, water = blue (those that can appear together in the same chart).
+// Cyan is below 3:1 on a light background: so we always label the lines directly.
 import { useSyncExternalStore, type ReactNode } from 'react'
 import { formatShortDate, timeToDay } from '../../labels'
 
 const LIGHT = {
-  green: '#1baf7a',      // yeşillik / yaprak alanı
+  green: '#1baf7a',      // greenness / leaf area
   chlorophyll: '#eb6834',
-  water: '#2a78d6',      // bitkideki su, toprak deposu, yağış
-  irrigation: '#eb6834', // sulama: yağışla (mavi) yan yana; doğrulayıcı mavi–mor çiftini reddetti
+  water: '#2a78d6',      // plant water, soil store, rain
+  irrigation: '#eb6834', // irrigation: next to rain (blue); the validator rejected the blue–purple pair
   temp: '#eb6834',
   frost: '#2a78d6',
   good: '#0ca30c',
@@ -49,13 +49,13 @@ function subscribe(cb: () => void) {
   return () => m?.removeEventListener('change', cb)
 }
 
-/** Açık/koyu temaya göre grafik renkleri (temadaki değişikliği izler). */
+/** Chart colours by light/dark theme (follows changes in the theme). */
 export function useChartColors(): ChartColors {
   const dark = useSyncExternalStore(subscribe, () => !!window.matchMedia?.(query).matches, () => false)
   return dark ? DARK : LIGHT
 }
 
-/** Bütün zaman grafikleri aynı pencereyi kullanır: kartlar alt alta hizalı okunur. */
+/** All time charts use the same window: the cards can be read aligned one under the other. */
 export function timeAxis(from: number, to: number, c: ChartColors) {
   return {
     dataKey: 't',
@@ -88,8 +88,8 @@ export function tooltipStyle(c: ChartColors) {
 }
 
 /**
- * Çizginin son noktasına doğrudan etiket (renk tek başına anlam taşımasın).
- * Recharts <Line label={endLabel(...)}> ile kullanılır.
+ * A label directly at the last point of the line (so that colour alone does not carry meaning).
+ * Used with Recharts <Line label={endLabel(...)}>.
  */
 export function endLabel(text: string, color: string, lastIndex: number, ink: string) {
   // eslint-disable-next-line react/display-name
@@ -105,7 +105,7 @@ export function endLabel(text: string, color: string, lastIndex: number, ink: st
   }
 }
 
-/** Bir analiz bölümü: soru biçiminde başlık, tek cümlelik sonuç, "nasıl okunur" satırı. */
+/** An analysis section: a title in the form of a question, a one-sentence result, a "how to read" line. */
 export function ChartCard({ title, headline, howto, actions, children }:
   { title: string; headline?: ReactNode; howto?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   return (
@@ -123,7 +123,7 @@ export function ChartCard({ title, headline, howto, actions, children }:
   )
 }
 
-/** Grafik üstündeki küçük işaret: dikey ince çizgi + kısa etiket (ReferenceLine label). */
+/** A small marker on the chart: a thin vertical line + a short label (ReferenceLine label). */
 export function markerLabel(text: string, color: string) {
   return { value: text, position: 'top' as const, fill: color, fontSize: 11 }
 }

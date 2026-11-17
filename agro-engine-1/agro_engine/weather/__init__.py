@@ -1,1 +1,1 @@
-"""Hava verisi kaynakları."""
+"""Weather data sources."""

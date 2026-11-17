@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Worker'ın ürettiği görselleri (harita katmanları) sahibine sunar. */
+/** Serves the images (map layers) the worker produced to their owner. */
 @RestController
 class AssetController {
 
@@ -45,7 +45,7 @@ class AssetController {
             throw new NotFoundException("Görsel", id);
         }
         Path file = root.resolve(a.storageKey()).normalize();
-        if (!file.startsWith(root) || !Files.isRegularFile(file)) {   // anahtar klasör dışına çıkamaz
+        if (!file.startsWith(root) || !Files.isRegularFile(file)) {   // the key cannot escape the folder
             throw new NotFoundException("Görsel", id);
         }
         return ResponseEntity.ok()

@@ -1,12 +1,12 @@
-"""Sentinel-1 RTC sahne araması (Microsoft Planetary Computer, ücretsiz)."""
+"""Sentinel-1 RTC scene search (Microsoft Planetary Computer, free)."""
 from __future__ import annotations
 
 from ..config import S1_COLLECTION, S1_STAC_URL
 
 
 def search_items(bbox, start: str, end: str):
-    """İmzasız sahneler. İndirme izinleri (SAS) birkaç saatte dolduğu için imza, her geçiş
-    indirilmeden hemen önce `signed` ile alınır; uzun indirmelerde 403 almamak için."""
+    """Unsigned scenes. Because download permissions (SAS) expire within a few hours, the signature is obtained with `signed`
+    just before each pass is downloaded; so as not to get 403 on long downloads."""
     import pystac_client
     cat = pystac_client.Client.open(S1_STAC_URL)
     return list(cat.search(collections=[S1_COLLECTION], bbox=bbox,
@@ -18,8 +18,8 @@ def needs_signing(item) -> bool:
 
 
 def signed(items):
-    """Planetary Computer sahnelerini taze imzayla döndürür (kütüphane jetonu önbelleğe alır,
-    süresi dolunca yeniler). Yerel ya da başka kaynaklı sahneler olduğu gibi döner."""
+    """Returns Planetary Computer scenes with a fresh signature (the library caches the token
+    and renews it when it expires). Scenes that are local or from another source are returned as they are."""
     if not any(needs_signing(it) for it in items):
         return list(items)
     import planetary_computer
@@ -33,6 +33,6 @@ def orbit_key(item) -> str:
 
 
 def acq_key(item) -> str:
-    """Bir geçişin kimliği: tarih + yörünge. Aynı gün aynı yörüngeden gelen komşu
-    çerçeveler tek geçiş sayılır."""
+    """A pass's identifier: date + orbit. Neighbouring frames from the same orbit on the same day
+    count as a single pass."""
     return f"{item.datetime:%Y-%m-%d}_{orbit_key(item)}"

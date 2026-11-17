@@ -2,7 +2,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// Geliştirmede /api istekleri Spring Boot'a (8080) aktarılır: tarayıcı tek kaynak görür, CORS gerekmez.
+// In development /api requests are forwarded to Spring Boot (8080): the browser sees a single origin, CORS is not needed.
 export default defineConfig({
   plugins: [react()],
   server: {

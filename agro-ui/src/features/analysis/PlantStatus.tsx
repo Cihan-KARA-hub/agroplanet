@@ -21,8 +21,8 @@ const LEAF_ANGLE: Record<Crop, string> = {
 }
 
 /**
- * Yapraklar ve su: ESA biyofiziksel modelinin yaprak alanı ve yaprak klorofili, günlük
- * değerlendirme (yaprak azalıyor mu / sararıyor mu; uydu ve FAO-56 su konusunda anlaşıyor mu).
+ * Leaves and water: the leaf area and leaf chlorophyll of the ESA biophysical model, the daily
+ * assessment (are leaves declining / yellowing; do the satellite and FAO-56 agree on water).
  */
 export function PlantStatus({ crop, window, optical, assessments, selectedDay, onSelectDay }: Props) {
   const c = useChartColors()
@@ -102,7 +102,7 @@ export function PlantStatus({ crop, window, optical, assessments, selectedDay, o
   )
 }
 
-/** Değerlendirmenin sayılarından kısa gerekçe. */
+/** A short justification from the numbers of the assessment. */
 function period(r: FlagRun): string {
   if (r.from === r.to) return formatDate(r.from)
   const [f, t] = [formatDate(r.from), formatDate(r.to)]
@@ -110,7 +110,7 @@ function period(r: FlagRun): string {
   return `${sameYear ? f.replace(/ \d{4}$/, '') : f} – ${t} (${r.count} gözlem)`
 }
 
-/** En son gözlemin gerekçesi (dönemin en güncel hâli). */
+/** The justification of the latest observation (the most current state of the period). */
 function reason(a: Assessment): string {
   const d = a.details as Record<string, number | boolean | null | undefined>
   const parts: string[] = []
@@ -140,7 +140,7 @@ interface SmallProps {
   digits: number
 }
 
-/** Tek ölçü, tek eksen: yaprak alanı ve klorofil iki ayrı küçük grafik, aynı zaman ekseninde alt alta. */
+/** A single measure, a single axis: leaf area and chlorophyll as two separate small charts, stacked on the same time axis. */
 function SmallChart({ c, data, window, markers, selectedDay, onSelectDay, dataKey, color, title, sub, unit, digits }: SmallProps) {
   const rows = data.filter((d) => d[dataKey] != null)
   return (

@@ -1,4 +1,4 @@
-"""Zaman serisi aykırı değer filtresi: geçici çukur ayıklanır, kalıcı olaylar korunur."""
+"""Time series outlier filter: a temporary dip is removed, permanent events are kept."""
 import unittest
 from datetime import date, timedelta
 
@@ -33,13 +33,13 @@ class OutlierTest(unittest.TestCase):
         self.assertEqual(days, [obs[3].day])
         self.assertEqual(flagged_idx(obs), [3])
         self.assertIsNone(obs[3].ndvi)
-        self.assertIsNone(obs[3].ndre)                       # bütün indeksler boşalır
+        self.assertIsNone(obs[3].ndre)                       # all indices are blanked
         self.assertFalse(obs[3].usable)
         self.assertIn("aykırı", obs[3].note)
         self.assertEqual(outlier_days(obs), {obs[3].day})
-        self.assertEqual(obs[2].ndvi, 0.80)                  # komşulara dokunulmaz
+        self.assertEqual(obs[2].ndvi, 0.80)                  # neighbours are untouched
 
-    def test_persistent_drop_is_kept(self):                  # dolu: düşüşten sonra da düşük kalır
+    def test_persistent_drop_is_kept(self):                  # hail: stays low after the drop too
         obs = series([0.80, 0.82, 0.81, 0.45, 0.43, 0.44, 0.42])
         self.assertEqual(flag_outliers(obs), [])
         self.assertTrue(all(o.usable for o in obs))
@@ -67,11 +67,11 @@ class OutlierTest(unittest.TestCase):
     def test_gap_too_long_not_evaluated(self):
         days = [START, START + timedelta(days=5), START + timedelta(days=60), START + timedelta(days=65)]
         obs = series([0.80, 0.82, 0.40, 0.83], days=days)
-        self.assertEqual(flag_outliers(obs), [])             # 55 gün boşluk: çukur olup olmadığı bilinmez
+        self.assertEqual(flag_outliers(obs), [])             # 55-day gap: it is not known whether it is a dip
 
     def test_unusable_observations_are_skipped_not_bridged_wrongly(self):
         obs = series([0.80, 0.82, 0.81, 0.40, 0.82, 0.81])
-        obs[2].clear_indices()                               # pus filtresi bu günü zaten boşalttı
+        obs[2].clear_indices()                               # the haze filter already blanked this day
         flag_outliers(obs)
         self.assertEqual(flagged_idx(obs), [3])
 

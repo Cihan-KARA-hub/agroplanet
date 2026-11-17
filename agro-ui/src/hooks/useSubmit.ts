@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ApiError } from '../api/client'
 
-/** Form gönderimi: çalışıyor mu, hata mesajı ve alan hataları. */
+/** Form submission: whether it is running, the error message and field errors. */
 export function useSubmit() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)

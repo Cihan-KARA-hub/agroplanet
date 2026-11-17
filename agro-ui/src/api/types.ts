@@ -1,4 +1,4 @@
-// agro-web REST API'sinin tipleri (Java record'larının birebir karşılığı).
+// Types of the agro-web REST API (an exact counterpart of the Java records).
 
 export type ISODate = string // "2026-06-27"
 export type ISOInstant = string
@@ -111,7 +111,7 @@ export interface FieldEventInput {
   note: string | null
 }
 
-// ------------------------------------------------------------------ sezon analizi (worker sonuçları)
+// ------------------------------------------------------------------ season analysis (worker results)
 
 export interface SeasonAnalysis {
   season: Season
@@ -162,8 +162,8 @@ export interface OpticalPoint {
   ndmi: number | null
   hazy: boolean
   note: string | null
-  /** ESA biyofiziksel modeli; ek bantları indirilmemiş eski günlerde null. */
-  lai: number | null        // yaprak alanı, m²/m²
+  /** ESA biophysical model; null for old days whose extra bands were not downloaded. */
+  lai: number | null        // leaf area, m²/m²
   laiP10: number | null
   laiP90: number | null
   ccc: number | null        // kanopi klorofili, µg/cm² zemin
@@ -200,7 +200,7 @@ export interface WaterBalanceDay {
   rawMm: number
   tawMm: number
   ks: number
-  /** FAO-56 çift katsayı: kc = kcb (terleme) + ke (topraktan buharlaşma). Eski kayıtlarda null. */
+  /** FAO-56 dual coefficient: kc = kcb (transpiration) + ke (evaporation from the soil). null in old records. */
   kcb: number | null
   ke: number | null
   evapMm: number | null

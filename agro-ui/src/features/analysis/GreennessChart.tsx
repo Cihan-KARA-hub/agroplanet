@@ -22,8 +22,8 @@ const EXTRA: Record<Extra, { label: string; hint: string }> = {
 }
 
 /**
- * Yeşillik (NDVI) eğrisi: tek ölçü, tek eksen (0–1). Gölge, tarla içindeki dağılım (piksellerin
- * %80'i bu aralıkta). Klorofil ve bitkideki su aynı ölçekte olduğu için istenirse eklenir.
+ * Greenness (NDVI) curve: a single measure, a single axis (0–1). The shading is the spread within the field (80% of
+ * the pixels fall in this range). Chlorophyll and plant water are on the same scale, so they can be added if wanted.
  */
 export function GreennessChart({ optical, events, window, peak, senescence, selectedDay, onSelectDay }: Props) {
   const c = useChartColors()

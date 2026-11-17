@@ -1,5 +1,5 @@
-// GEÇİCİ, geliştirme için: seçilen kullanıcı tarayıcıda saklanır ve her isteğe X-User-Id olarak eklenir.
-// Sunucuya kimlik doğrulama (Spring Security) eklendiğinde bu dosya giriş akışıyla değişecek.
+// TEMPORARY, for development: the selected user is stored in the browser and added to every request as X-User-Id.
+// When authentication (Spring Security) is added to the server, this file will change with the login flow.
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { setUserIdProvider } from '../api/client'
 import { CurrentUserContext } from './currentUser'
@@ -20,11 +20,11 @@ function writeStored(id: number | null): void {
     if (id == null) localStorage.removeItem(STORAGE_KEY)
     else localStorage.setItem(STORAGE_KEY, String(id))
   } catch {
-    // tarayıcı depolamayı engelliyorsa oturum yalnızca bu sekmede yaşar
+    // if the browser blocks storage, the session lives only in this tab
   }
 }
 
-// API istemcisi kimliği her istekte buradan okur (render'dan bağımsız, eşzamanlı güncel)
+// the API client reads the identity from here on every request (independent of render, synchronously up to date)
 let current: number | null = readStored()
 setUserIdProvider(() => current)
 

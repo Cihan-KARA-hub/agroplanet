@@ -18,7 +18,7 @@ import { WeatherPanel } from './WeatherPanel'
 import { recommendationText } from './recommendationText'
 import { inSeason, seasonTotals } from './logic/water'
 
-/** Bir sezonun bütün analizleri: uydu, harita, su dengesi, radar, hastalık; geçmiş sezonlar arası geçiş. */
+/** All analyses of a season: satellite, map, water balance, radar, disease; switching between past seasons. */
 export function SeasonAnalysisPage() {
   const seasonId = Number(useParams().id)
   const analysis = useResource(() => seasonsApi.analysis(seasonId), [seasonId])
@@ -35,7 +35,7 @@ export function SeasonAnalysisPage() {
     [events.data, a],
   )
 
-  // Varsayılan gün: son net uydu günü (yoksa su dengesinin son günü).
+  // Default day: the last clear satellite day (or the last day of the water balance if none).
   const defaultDay = useMemo(() => {
     if (!a) return null
     const end = a.season.harvestDate ?? a.season.expectedEnd ?? a.window.to

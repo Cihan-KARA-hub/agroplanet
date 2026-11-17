@@ -1,4 +1,4 @@
-"""Grafikler ve haritalar (matplotlib yalnızca bu pakette)."""
+"""Charts and maps (matplotlib only in this package)."""
 
 
 def plt():

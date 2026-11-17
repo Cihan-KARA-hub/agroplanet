@@ -6,11 +6,11 @@ import java.time.ZoneId;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** Zaman tek kaynaktan: testlerde sabit bir saatle değiştirilebilir. */
+/** Time from a single source: it can be replaced with a fixed clock in tests. */
 @Configuration
 class TimeConfig {
 
-    /** Tarlalar Türkiye'de; "bugün" Türkiye saatine göre. */
+    /** The fields are in Turkey; "today" is according to Turkish time. */
     static final ZoneId ZONE = ZoneId.of("Europe/Istanbul");
 
     @Bean

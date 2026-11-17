@@ -12,8 +12,8 @@ interface Props {
 const PIN_DETECTIONS = new Set(['ani', 'olgunlasma_hizlanan', 'hasat'])
 
 /**
- * Sezon şeridi: ekimden hasada evreler ve önemli günler. Aşağıdaki bütün grafikler aynı zaman
- * penceresini kullanır; bu şerit hepsinin ortak "takvimi"dir.
+ * Season strip: the stages from sowing to harvest and important days. All the charts below use the same time
+ * window; this strip is the common "calendar" of all of them.
  */
 export function SeasonStrip({ a, events, selectedDay, onSelectDay }: Props) {
   const from = dayToTime(a.window.from)

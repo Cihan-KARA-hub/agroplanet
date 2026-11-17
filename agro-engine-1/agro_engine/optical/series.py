@@ -1,4 +1,4 @@
-"""Tarla zaman serisi: her tarih için tarla içi medyan indeksler ve kalite bilgisi."""
+"""Field time series: field-median indices and quality information for each date."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -21,7 +21,7 @@ INDEX_FIELDS = ("ndvi", "ndmi", "ndvi_p10", "ndvi_p90", "ndre", "ndre_p10", "ndr
 
 @dataclass
 class Observation:
-    """Bir tarihteki tarla özeti. Bulutlu ya da puslu tarihte indeksler None."""
+    """A field's summary on one date. On a cloudy or hazy date the indices are None."""
     day: date
     valid_frac: float
     ndvi: float | None = None
@@ -31,8 +31,8 @@ class Observation:
     ndre: float | None = None
     ndre_p10: float | None = None
     ndre_p90: float | None = None
-    # ESA biyofiziksel modeli (tarla medyanı); ek bantlar yoksa None
-    lai: float | None = None        # yaprak alanı indeksi, m²/m²
+    # ESA biophysical model (field median); None if there are no extra bands
+    lai: float | None = None        # leaf area index, m²/m²
     lai_p10: float | None = None
     lai_p90: float | None = None
     ccc: float | None = None        # kanopi klorofili, µg/cm² zemin
@@ -41,15 +41,15 @@ class Observation:
     fapar: float | None = None
     cab: float | None = None        # yaprak klorofili (CCC/LAI), µg/cm² yaprak; az yaprakta None
     cw: float | None = None         # yaprak suyu (CWC/LAI), g/cm² yaprak; az yaprakta None
-    bio_domain: float | None = None  # piksellerin modelin tanım alanında olan oranı
+    bio_domain: float | None = None  # fraction of pixels inside the model's domain
     bio_low_confidence: bool = False
     angles_approx: bool = False
-    ndyi: float | None = None       # sarılık indeksi (yeşil-mavi): kanola çiçeklenmesi
+    ndyi: float | None = None       # yellowness index (green-blue): canola flowering
     blue: float | None = None
     aot: float | None = None
     hazy: bool = False
     note: str = ""
-    outlier: bool = False   # zaman serisi filtresi geçici çukur olarak ayıkladı (bkz. outliers.py)
+    outlier: bool = False   # removed as a temporary dip by the time series filter (see outliers.py)
 
     @property
     def usable(self) -> bool:
@@ -72,14 +72,14 @@ def time_series(cube: Cube, mask: np.ndarray, min_valid: float = MIN_VALID,
                 haze: bool = True, max_aot: float = MAX_AOT,
                 max_rise: float = MAX_BLUE_RISE, latlon: tuple[float, float] | None = None,
                 cloud_mask=None, outliers: bool | None = None) -> list[Observation]:
-    """Her tarih için tarla içi medyan ve %10–%90 dağılım. Bulutsuz piksel oranı
-    `min_valid`'in altındaki tarihlerin indeksleri boş kalır. `haze=True` ise
-    puslu tarihler de boşaltılır (bkz. quality.flag_haze). `cloud_mask`: bulut maskesi (bkz. cloudmask;
-    None ise varsayılan). `outliers`: bulut maskesi ve pus filtresinden sonra geçici çukurları
-    ayıklar (bkz. outliers.py); None ise config.OUTLIER_FILTER.
+    """For each date, the field median and the 10%–90% spread. The indices of dates whose cloud-free
+    pixel fraction is below `min_valid` stay empty. If `haze=True`, hazy
+    dates are also blanked (see quality.flag_haze). `cloud_mask`: cloud mask (see cloudmask;
+    default if None). `outliers`: after the cloud mask and haze filter, removes temporary dips
+    (see outliers.py); config.OUTLIER_FILTER if None.
 
-    Ek bantlar varsa ESA biyofiziksel değerleri de hesaplanır. `latlon`: açısı önbellekte
-    olmayan eski günlerde güneş konumunu hesaplamak için tarlanın konumu."""
+    If the extra bands exist, the ESA biophysical values are also computed. `latlon`: the field's location, used to compute
+    the sun position for old days whose angles are not in the cache."""
     n = int(mask.sum())
     provider = cloudmask.resolve(cloud_mask)
     out = []
@@ -113,12 +113,12 @@ def time_series(cube: Cube, mask: np.ndarray, min_valid: float = MIN_VALID,
 
 def add_biophysics(o: Observation, bands: dict, off: float, v: np.ndarray, meta, day: date,
                    latlon: tuple[float, float] | None) -> None:
-    """ESA biyofiziksel modelini tarlanın bulutsuz piksellerinde çalıştırıp özetler.
+    """Runs the ESA biophysical model on the field's cloud-free pixels and summarises it.
 
-    Tarla piksellerinin en az yarısı modelin tanım alanındaysa yalnızca onlar kullanılır;
-    değilse hepsi kullanılır ve sonuç düşük güvenli işaretlenir. Yaprak başına klorofil ve
-    su, piksel piksel (CCC/LAI, CWC/LAI) hesaplanıp medyanı alınır; yeterli yapraklı piksel
-    yoksa (erken dönem, seyrek ürün) hesaplanmaz."""
+    If at least half of the field's pixels are within the model's domain only those are used;
+    otherwise all are used and the result is marked low confidence. Chlorophyll and water per leaf are
+    computed pixel by pixel (CCC/LAI, CWC/LAI) and the median is taken; if there are not
+    enough leafy pixels (early stage, sparse crop) it is not computed."""
     if not all(b in bands for b in INPUT_BANDS) or not v.any():
         return
     from .angles import for_cached_day

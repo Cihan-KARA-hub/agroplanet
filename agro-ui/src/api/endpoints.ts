@@ -1,4 +1,4 @@
-// Kaynak bazında API çağrıları. Bileşenler fetch bilmez, yalnızca bunları kullanır.
+// API calls per resource. Components do not know fetch, they only use these.
 import { api } from './client'
 import type {
   Field, FieldEvent, FieldEventInput, FieldInput, Irrigation, IrrigationInput, Season, SeasonAnalysis, SeasonInput,
@@ -8,7 +8,7 @@ import type {
 export const usersApi = {
   create: (input: { email: string; fullName: string; phone?: string }) => api.post<User>('/api/users', input),
   me: () => api.get<User>('/api/users/me'),
-  /** Girişte: bu numarada bir kullanıcı var mı. */
+  /** At login: is there a user with this number. */
   find: (id: number) => api.get<User>('/api/users/me', { asUser: id }),
 }
 

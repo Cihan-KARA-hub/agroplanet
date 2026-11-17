@@ -1,4 +1,4 @@
-"""Sentinel-1 geçişlerinin indirilmesi ve geçiş başına .npz önbelleği."""
+"""Downloading Sentinel-1 passes and a per-pass .npz cache."""
 from __future__ import annotations
 
 import glob
@@ -17,7 +17,7 @@ from .stac import acq_key, signed
 @dataclass
 class Acquisition:
     key: str            # "2026-07-06_asc14"
-    vv: np.ndarray      # doğrusal güç
+    vv: np.ndarray      # linear power
     vh: np.ndarray
 
 
@@ -28,7 +28,7 @@ def _folder(bbox, epsg, cache_dir):
 
 def load_acquisitions(items, bbox, epsg, cache_dir=S1_CACHE_DIR, workers=8,
                       reporter: Reporter = SILENT):
-    """Her geçiş için VV ve VH dizileri; önbellekli, geçiş geçiş indirir."""
+    """VV and VH arrays for every pass; cached, downloads pass by pass."""
     gbox, folder = _folder(bbox, epsg, cache_dir)
     os.makedirs(folder, exist_ok=True)
     groups: dict[str, list] = {}

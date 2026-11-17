@@ -2,7 +2,7 @@ package com.agro.web.common.enums;
 
 import jakarta.persistence.AttributeConverter;
 
-/** {@link CodedEnum} alanlarını veritabanındaki text koduna çevirir. */
+/** Converts {@link CodedEnum} fields to the text code in the database. */
 public abstract class CodedEnumConverter<E extends Enum<E> & CodedEnum> implements AttributeConverter<E, String> {
 
     private final Class<E> type;

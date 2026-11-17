@@ -28,8 +28,8 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * engine şemasından salt okuma sorguları. Bu tablolar worker'ındır; uygulama yalnızca okur
- * (agro_app rolünün yazma yetkisi yok), bu yüzden JPA entity'si yerine düz SQL ve record.
+ * Read-only queries from the engine schema. These tables belong to the worker; the application only reads them
+ * (the agro_app role has no write permission), so plain SQL and records instead of a JPA entity.
  */
 @Repository
 class AnalysisQueries {
@@ -57,7 +57,7 @@ class AnalysisQueries {
                 .optional();
     }
 
-    /** Sezonun en son önerisi. */
+    /** The season's latest recommendation. */
     Optional<Recommendation> latestRecommendation(long seasonId) {
         return jdbc.sql("""
                         SELECT issued_on, action, reason, target_day, net_mm, gross_mm, dr_mm, raw_mm, taw_mm,
@@ -132,7 +132,7 @@ class AnalysisQueries {
                 .list();
     }
 
-    /** En son yayınlanan tahmin (yayın günü ve sonrası). */
+    /** The latest published forecast (publication day and after). */
     Optional<Forecast> latestForecast(long fieldId) {
         List<LocalDate> issued = jdbc.sql("SELECT max(issued_on) FROM engine.forecast_daily WHERE field_id = ?")
                 .param(fieldId).query(LocalDate.class).list();
@@ -166,7 +166,7 @@ class AnalysisQueries {
                 .list();
     }
 
-    /** (hastalık, gün, seviye) — yalnızca orta ve yüksek günler. */
+    /** (disease, day, level) — only medium and high days. */
     List<DiseaseRow> diseaseRisk(long seasonId) {
         return jdbc.sql("""
                         SELECT disease, day, level FROM engine.disease_risk_daily
@@ -176,7 +176,7 @@ class AnalysisQueries {
                 .list();
     }
 
-    /** Hastalık modülünün bu sezon için çalışıp çalışmadığı (hiç risk yoksa da kayıt vardır). */
+    /** Whether the disease module ran for this season (there is a record even if there is no risk at all). */
     List<String> diseasesAnalysed(long seasonId) {
         return jdbc.sql("SELECT DISTINCT disease FROM engine.disease_risk_daily WHERE season_id = ? ORDER BY 1")
                 .param(seasonId).query(String.class).list();
@@ -185,7 +185,7 @@ class AnalysisQueries {
     record DiseaseRow(String disease, LocalDate day, String level) {
     }
 
-    /** Tarih aralığındaki tarihli haritalar ve sezonun özet haritaları. */
+    /** Dated maps in the date range and the season's summary maps. */
     List<Image> images(long fieldId, long seasonId, LocalDate from, LocalDate to) {
         return jdbc.sql("""
                         SELECT id, day, kind,
@@ -212,7 +212,7 @@ class AnalysisQueries {
                 .optional();
     }
 
-    // ------------------------------------------------------------------ yardımcılar
+    // ------------------------------------------------------------------ helpers
 
     private static LocalDate date(ResultSet rs, String col) throws SQLException {
         return rs.getObject(col, LocalDate.class);

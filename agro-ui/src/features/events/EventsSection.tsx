@@ -8,8 +8,8 @@ import { confirmDelete, toTextOrNull } from '../../forms'
 import { EVENT_LABELS, formatDate, options } from '../../labels'
 
 /**
- * Sahada görülen ya da yapılanlar: dolu, hastalık, ilaçlama, sürüm… Modelin tespitleri
- * bunlarla karşılaştırılır, bu yüzden tarihi bilinen her olayı girmek modeli iyileştirir.
+ * What is seen or done in the field: hail, disease, spraying, tillage… The model's detections
+ * are compared with these, so entering every event with a known date improves the model.
  */
 export function EventsSection({ fieldId, readOnly }: { fieldId: number; readOnly: boolean }) {
   const events = useResource(() => eventsApi.listForField(fieldId), [fieldId])
@@ -47,7 +47,7 @@ export function EventsSection({ fieldId, readOnly }: { fieldId: number; readOnly
     if (await remove.run(() => eventsApi.delete(id).then(() => true))) events.reload()
   }
 
-  const items = [...(events.data ?? [])].reverse()   // en yeni üstte
+  const items = [...(events.data ?? [])].reverse()   // newest on top
 
   return (
     <Card title="Saha olayları">

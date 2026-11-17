@@ -11,7 +11,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** Tarlaya verilen bir sulama: çiftçinin girdiği gerçek. Su dengesi bu kayıtlarla oynatılır. */
+/** An irrigation applied to the field: a fact entered by the farmer. The water balance is replayed with these records. */
 @Entity
 @Table(name = "irrigation", schema = "app")
 public class Irrigation {
@@ -26,11 +26,11 @@ public class Irrigation {
     @Column(nullable = false)
     private LocalDate day;
 
-    /** Tarlaya verilen brüt su; bitkiye ulaşan net miktar yöntemin randımanıyla hesaplanır. */
+    /** Gross water applied to the field; the net amount reaching the plant is computed with the method's efficiency. */
     @Column(name = "gross_mm", nullable = false)
     private Float grossMm;
 
-    /** Boşsa tarlanın sulama yöntemi geçerli. */
+    /** If empty, the field's irrigation method applies. */
     private IrrigationMethod method;
 
     private String note;

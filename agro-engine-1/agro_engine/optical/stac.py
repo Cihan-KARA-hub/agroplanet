@@ -1,4 +1,4 @@
-"""Sentinel-2 L2A sahne araması (Element84 Earth Search, ücretsiz, hesap gerekmez)."""
+"""Sentinel-2 L2A scene search (Element84 Earth Search, free, no account needed)."""
 from __future__ import annotations
 
 from datetime import date
@@ -15,8 +15,8 @@ def search_items(bbox, start: str, end: str, max_cloud: float):
 
 
 def boa_offset_dn(props: dict) -> float:
-    """Yansıma = (DN + offset) / 10000. 2022'den sonraki işleme sürümünde (>= 04.00)
-    ESA değerlere +1000 ekledi; Earth Search bunu kendisi düzelttiyse özellikte belirtir."""
+    """Reflectance = (DN + offset) / 10000. In the processing baseline after 2022 (>= 04.00)
+    ESA added +1000 to the values; if Earth Search corrected this itself it says so in the properties."""
     if props.get("earthsearch:boa_offset_applied") is True:
         return 0.0
     pb = props.get("s2:processing_baseline")

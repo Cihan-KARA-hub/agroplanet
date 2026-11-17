@@ -9,7 +9,7 @@ import { IRRIGATION_LABELS, formatDate, formatNumber, options } from '../../labe
 
 const METHODS = options(IRRIGATION_LABELS).filter(([k]) => k !== 'yok')
 
-/** Bir sezonun sulamaları: liste, ekleme, silme. Miktar tarlaya verilen brüt su (mm). */
+/** A season's irrigations: list, add, delete. The amount is the gross water applied to the field (mm). */
 export function IrrigationsPanel({ season, readOnly }: { season: Season; readOnly: boolean }) {
   const list = useResource(() => irrigationsApi.listForSeason(season.id), [season.id])
   const create = useSubmit()

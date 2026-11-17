@@ -8,9 +8,9 @@ import { FROST_C, HOT_DAY_C, monthly, weatherStats } from './logic/weather'
 interface Props {
   weather: WeatherDay[]
   forecast: { issuedOn: string; days: WeatherDay[] } | null
-  /** Sezon sürüyorsa tahmin gösterilir; geçmiş sezonda anlamı yok. */
+  /** If the season is ongoing the forecast is shown; it has no meaning for a past season. */
   showForecast: boolean
-  /** Bitki katsayısı (son gün): tahmindeki ET₀'dan bitkinin tüketimini kestirmek için. */
+  /** Crop coefficient (last day): to estimate the plant's consumption from the forecast ET₀. */
   kc: number | null
   window: { from: string; to: string }
   selectedDay: string | null

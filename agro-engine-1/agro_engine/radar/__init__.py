@@ -1,1 +1,1 @@
-"""Sentinel-1 radar: tarla ıslaklığı, yağmur ve sulama tespiti."""
+"""Sentinel-1 radar: field wetness, rain and irrigation detection."""

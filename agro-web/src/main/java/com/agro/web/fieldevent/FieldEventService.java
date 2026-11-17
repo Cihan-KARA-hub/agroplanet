@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class FieldEventService {
 
-    /** Filtre verilmediğinde kullanılan sınırlar (LocalDate.MIN/MAX PostgreSQL'in date aralığı dışında). */
+    /** The bounds used when no filter is given (LocalDate.MIN/MAX are outside PostgreSQL's date range). */
     private static final LocalDate EARLIEST = LocalDate.of(1900, 1, 1);
     private static final LocalDate LATEST = LocalDate.of(2999, 12, 31);
 
@@ -82,7 +82,7 @@ public class FieldEventService {
                 req.detail(), req.product(), req.severity(), req.note());
     }
 
-    /** Verilen sezon aynı tarlaya ait olmalı; verilmediyse olay gününü kapsayan sezon bulunur. */
+    /** The given season must belong to the same field; if not given, the season covering the event day is found. */
     private Long resolveSeason(long fieldId, FieldEventRequest req) {
         if (req.seasonId() != null) {
             Season s = seasonAccess.requireOwned(req.seasonId());

@@ -1,5 +1,5 @@
-"""İlerleme ve bilgi mesajları. Hesaplama kodu doğrudan print etmez, bir Reporter'a
-yazar: komut satırında ekrana, serviste log'a ya da hiçbir yere."""
+"""Progress and info messages. Computation code does not print directly, it writes to a Reporter:
+to the screen on the command line, to the log in the service, or nowhere."""
 from __future__ import annotations
 
 

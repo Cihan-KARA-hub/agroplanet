@@ -6,7 +6,7 @@ import { WATER_STATE_LABELS, cropDayOn, isDryDown, seasonTotals, split, waterLev
 interface Props {
   days: WaterBalanceDay[]
   crop: Crop
-  /** Uydudan sararma tarihi: sonrasındaki su açığı hasat öncesi kurumadır, stres sayılmaz. */
+  /** Yellowing date from the satellite: the water deficit after it is drying out before harvest and does not count as stress. */
   senescence: string | null
   window: { from: string; to: string }
   selectedDay: string | null
@@ -14,8 +14,8 @@ interface Props {
 }
 
 /**
- * FAO-56 su dengesinin çiftçi dilinde anlatımı: toprak bir su deposu; hava ve bitki her gün
- * ondan su çeker, yağmur ve sulama doldurur.
+ * The FAO-56 water balance explained in the farmer's language: the soil is a water store; weather and the plant draw
+ * water from it every day, rain and irrigation fill it.
  */
 export function WaterStatus({ days, crop, senescence, window, selectedDay, onSelectDay }: Props) {
   const d = cropDayOn(days, selectedDay)
@@ -101,7 +101,7 @@ export function WaterStatus({ days, crop, senescence, window, selectedDay, onSel
   )
 }
 
-/** Toprak su deposu: doluluk, stres sınırı ve sınıra ne kadar kaldığı. */
+/** Soil water store: fullness, the stress limit and how far it is from the limit. */
 function Tank({ d, dryDown }: { d: WaterBalanceDay; dryDown: boolean }) {
   const l = waterLevel(d)
   return (
@@ -119,7 +119,7 @@ function Tank({ d, dryDown }: { d: WaterBalanceDay; dryDown: boolean }) {
   )
 }
 
-/** O günün su hesabı, adım adım ve rakamlarıyla. */
+/** That day's water calculation, step by step with its numbers. */
 function DayFlow({ d, cropName, dryDown }: { d: WaterBalanceDay; cropName: string; dryDown: boolean }) {
   const l = waterLevel(d)
   const sp = split(d)

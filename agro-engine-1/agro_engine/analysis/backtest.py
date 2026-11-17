@@ -1,9 +1,9 @@
-"""Geçmiş bir sezonu yeniden oynatır: gerçek sulamalarla su dengesi ve modelin kendi
-başına önereceği sulama takvimi. Dosya ve ağ bilmez; hava verisini çağıran verir.
+"""Replays a past season: the water balance with actual irrigations and the irrigation schedule the model would
+recommend by itself. It knows nothing about files or the network; the caller supplies the weather data.
 
-Hava tahmini: model, sulama kararını verirken varsayılan olarak sonraki günlerin
-GERÇEKLEŞEN yağışını "tahmin" olarak görür (forecast="mukemmel"). Bu, gerçek
-tahminden iyimserdir; tahminsiz kıyas için forecast="yok".
+Weather forecast: when making the irrigation decision, the model by default sees the ACTUAL rainfall
+of the following days as the "forecast" (forecast="mukemmel", i.e. perfect). This is more optimistic than a real
+forecast; use forecast="yok" (none) for a comparison without a forecast.
 """
 from __future__ import annotations
 
@@ -14,14 +14,14 @@ from ..config import HORIZON_DAYS
 from ..core.decision import decide
 from ..core.water_balance import DayInput, DayState, Field, WaterBalance
 
-# (gün, et0 mm, yağış mm) ya da (gün, et0, yağış, u2 m/s, RHmin %)
+# (day, et0 mm, rain mm) or (day, et0, rain, u2 m/s, RHmin %)
 WeatherDay = tuple
 
 
 @dataclass
 class SimResult:
     history: list[DayState]
-    postponed: list[tuple[date, float]] = dc_field(default_factory=list)  # (gün, beklenen yağış)
+    postponed: list[tuple[date, float]] = dc_field(default_factory=list)  # (day, expected rain)
     cutoff_day: date | None = None
 
 
@@ -29,8 +29,8 @@ def simulate(field: Field, weather: list[WeatherDay], irrigations: dict[date, fl
              auto: bool, forecast: str = "mukemmel",
              end: date | None = None,
              kc_overrides: dict[date, float] | None = None) -> SimResult:
-    """auto=True: model `decide` kuralıyla sular; sulama ertesi sabah yapılmış
-    sayılır ve kök bölgesi tarla kapasitesine getirilir. `irrigations`: net mm."""
+    """auto=True: the model irrigates by the `decide` rule; irrigation is assumed to happen the next
+    morning and brings the root zone to field capacity. `irrigations`: net mm."""
     days = [_day_input(w, (irrigations or {}).get(w[0], 0.0), (kc_overrides or {}).get(w[0]))
             for w in weather if not end or w[0] <= end]
     wb = WaterBalance(field)
@@ -48,7 +48,7 @@ def simulate(field: Field, weather: list[WeatherDay], irrigations: dict[date, fl
             res.cutoff_day = day
         if dec.reason == "yagmur_bekleniyor":
             res.postponed.append((day, dec.expected_rain_mm))
-        if dec.irrigate:   # kök bölgesi tarla kapasitesine; ıslanan yüzey de doyar
+        if dec.irrigate:   # root zone to field capacity; the wetted surface also saturates
             wb.dr = 0.0
             wb.de = 0.0
             wb.fw = field.irrigation_fw

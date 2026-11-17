@@ -1,5 +1,5 @@
-"""Dosya okuma/yazma (CSV). Hesaplama modülleri dosya bilmez; komut satırı burayı kullanır.
-CSV sütun adları Türkçedir, çünkü bu dosyaları çiftçi de açıyor."""
+"""File reading/writing (CSV). The computation modules know nothing about files; the command line uses this.
+The CSV column names are Turkish, because farmers open these files too."""
 from __future__ import annotations
 
 import csv
@@ -20,9 +20,9 @@ def _blank(x):
     return "" if x is None else x
 
 
-# ---------------------------------------------------------------- sulama ve hava
+# ---------------------------------------------------------------- irrigation and weather
 def load_irrigations(path: str | None, method: str) -> dict[date, float]:
-    """sulamalar.csv (tarih,mm: tarlaya verilen brüt su) -> gün başına NET mm."""
+    """sulamalar.csv (tarih,mm: gross water applied to the field) -> NET mm per day."""
     if not path:
         return {}
     out: dict[date, float] = {}
@@ -84,7 +84,7 @@ def write_series_csv(path, obs) -> None:
 
 
 def load_ndvi_csv(path: str) -> list[tuple[date, float]]:
-    """Uydu serisi CSV'sinden (tarih, ndvi) çiftleri; boş ndvi atlanır."""
+    """(date, ndvi) pairs from the satellite series CSV; empty ndvi is skipped."""
     out = []
     with open(path, encoding="utf-8-sig") as f:
         for row in csv.DictReader(f):
@@ -130,7 +130,7 @@ def write_radar_csv(path, rows, rain) -> None:
                         f"{rain.get(r.day, 0):.1f}" if rain else ""])
 
 
-# ---------------------------------------------------------------- hastalık
+# ---------------------------------------------------------------- disease
 def write_disease_csv(path, res) -> None:
     with _open_w(path) as f:
         w = csv.writer(f)

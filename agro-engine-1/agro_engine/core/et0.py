@@ -1,15 +1,15 @@
-"""FAO-56 Penman-Monteith referans evapotranspirasyon (ET0), günlük adım.
+"""FAO-56 Penman-Monteith reference evapotranspiration (ET0), daily time step.
 
-Kaynak: Allen ve ark. (1998), FAO Irrigation and Drainage Paper 56, Bölüm 3.
-Tüm birimler FAO-56 ile aynıdır: sıcaklık °C, radyasyon MJ m-2 gün-1,
-rüzgar m s-1 (2 m yükseklikte), basınç kPa, ET0 mm gün-1.
+Source: Allen et al. (1998), FAO Irrigation and Drainage Paper 56, Chapter 3.
+All units are the same as in FAO-56: temperature °C, radiation MJ m-2 day-1,
+wind m s-1 (at 2 m height), pressure kPa, ET0 mm day-1.
 """
 from __future__ import annotations
 
 import math
 
-SIGMA = 4.903e-9  # Stefan-Boltzmann, MJ K-4 m-2 gün-1
-GSC = 0.0820      # güneş sabiti, MJ m-2 dk-1
+SIGMA = 4.903e-9  # Stefan-Boltzmann, MJ K-4 m-2 day-1
+GSC = 0.0820      # solar constant, MJ m-2 min-1
 
 
 def sat_vapour_pressure(t: float) -> float:
@@ -18,7 +18,7 @@ def sat_vapour_pressure(t: float) -> float:
 
 
 def slope_svp(t: float) -> float:
-    """Δ, doygun buhar basıncı eğrisinin eğimi, kPa °C-1 (Denk. 13)."""
+    """Δ, slope of the saturation vapour pressure curve, kPa °C-1 (Eq. 13)."""
     return 4098 * sat_vapour_pressure(t) / (t + 237.3) ** 2
 
 
@@ -29,12 +29,12 @@ def psychrometric_constant(elevation_m: float) -> float:
 
 
 def wind_at_2m(u_z: float, z_m: float) -> float:
-    """z yüksekliğindeki rüzgarı 2 m'ye indirger (Denk. 47)."""
+    """Reduces wind measured at height z to 2 m (Eq. 47)."""
     return u_z * 4.87 / math.log(67.8 * z_m - 5.42)
 
 
 def extraterrestrial_radiation(lat_deg: float, doy: int) -> float:
-    """Ra, MJ m-2 gün-1 (Denk. 21)."""
+    """Ra, MJ m-2 day-1 (Eq. 21)."""
     phi = math.radians(lat_deg)
     dr = 1 + 0.033 * math.cos(2 * math.pi / 365 * doy)
     delta = 0.409 * math.sin(2 * math.pi / 365 * doy - 1.39)
@@ -55,7 +55,7 @@ def daylight_hours(lat_deg: float, doy: int) -> float:
 
 def rs_from_sunshine(n_hours: float, lat_deg: float, doy: int,
                      a_s: float = 0.25, b_s: float = 0.50) -> float:
-    """Güneşlenme süresinden Rs (Denk. 35)."""
+    """Rs from sunshine duration (Eq. 35)."""
     ra = extraterrestrial_radiation(lat_deg, doy)
     return (a_s + b_s * n_hours / daylight_hours(lat_deg, doy)) * ra
 
@@ -74,10 +74,10 @@ def et0_penman_monteith(
     ea: float | None = None,
     albedo: float = 0.23,
 ) -> float:
-    """Günlük ET0, mm gün-1 (Denk. 6).
+    """Daily ET0, mm day-1 (Eq. 6).
 
-    Gerçek buhar basıncı için öncelik: ea verilmişse o, yoksa RHmax/RHmin
-    (Denk. 17), o da yoksa Tmin'de doygunluk varsayımı (Denk. 48).
+    Priority for the actual vapour pressure: ea if given, otherwise RHmax/RHmin
+    (Eq. 17), otherwise the assumption of saturation at Tmin (Eq. 48).
     """
     tmean = (tmax + tmin) / 2
     es = (sat_vapour_pressure(tmax) + sat_vapour_pressure(tmin)) / 2
@@ -99,7 +99,7 @@ def et0_penman_monteith(
            * (0.34 - 0.14 * math.sqrt(max(ea, 0.0)))
            * (1.35 * rel_rs - 0.35))
     rn = rns - rnl
-    g = 0.0  # günlük adımda toprak ısı akısı ihmal edilir (Denk. 42)
+    g = 0.0  # soil heat flux is neglected on a daily time step (Eq. 42)
 
     num = 0.408 * delta * (rn - g) + gamma * 900 / (tmean + 273) * u2 * (es - ea)
     den = delta + gamma * (1 + 0.34 * u2)

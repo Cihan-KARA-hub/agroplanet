@@ -10,7 +10,7 @@ from agro_engine.core.water_balance import DayInput, Field, WaterBalance
 
 class TestET0(unittest.TestCase):
     def test_fao56_example_18(self):
-        """FAO-56 Örnek 18: Brüksel, 6 Temmuz → ET0 = 3.9 mm/gün."""
+        """FAO-56 Example 18: Brussels, 6 July → ET0 = 3.9 mm/day."""
         lat = 50 + 48 / 60
         doy = 187
         rs = rs_from_sunshine(9.25, lat, doy)
@@ -51,20 +51,20 @@ class TestWaterBalance(unittest.TestCase):
         self.field = Field(CROPS["aycicegi"], SOILS["tin"], self.planting)
 
     def test_mass_balance(self):
-        """Toplam su girişi - çıkışı = tükenmenin değişimi."""
+        """Total water in - out = change in depletion."""
         days = season(self.planting, 90, rain={10: 25, 40: 8, 41: 1})
         days[50].irrigation = 40
         wb = WaterBalance(self.field)
         hist = wb.run(days)
         water_in = sum(s.p_eff + s.irrigation for s in hist)
         water_out = sum(s.etc_adj + s.dp for s in hist)
-        # Dr kök büyümesiyle değişmediği için başlangıç 0'dan bu yana:
+        # since Dr does not change with root growth, the start is from 0:
         self.assertAlmostEqual(hist[-1].dr, water_out - water_in, delta=1e-6)
 
     def test_rain_enters_and_wets_surface(self):
-        """Çift katsayıda yağış olduğu gibi girer; buharlaşmayı yüzey ıslaklığı belirler."""
+        """In the dual coefficient method rain enters as it is; surface wetness determines evaporation."""
         wb = WaterBalance(self.field)
-        wb.run(season(self.planting, 15))                     # yüzey kurusun
+        wb.run(season(self.planting, 15))                     # let the surface be dry
         dry = wb.history[-1]
         wet = wb.step(DayInput(dry.day + timedelta(days=1), 6.0, precip=20.0))
         self.assertEqual(wet.p_eff, 20.0)
@@ -93,7 +93,7 @@ class TestRecommend(unittest.TestCase):
         self.assertEqual(r.action, "sula")
         self.assertGreater(r.day, today)
         self.assertAlmostEqual(r.gross_mm, r.net_mm / 0.9, delta=1e-6)
-        # öneri, durumu değiştirmemeli
+        # the recommendation must not change the state
         self.assertEqual(wb.history[-1].day, today)
 
     def test_no_irrigation_when_wet(self):
@@ -125,7 +125,7 @@ class TestAllCrops(unittest.TestCase):
                                 < c.season_length)
                 kcs = [kc_on_day(c, d) for d in range(c.season_length)]
                 self.assertTrue(all(0 < k <= max(c.kc_mid, c.kc_ini) + 1e-9 for k in kcs))
-                # Kcb (Tablo 17): terleme tek katsayıdan küçük, çıplak toprakta 0.15
+                # Kcb (Table 17): transpiration is smaller than the single coefficient, 0.15 on bare soil
                 self.assertEqual(c.kcb_ini, 0.15)
                 self.assertTrue(c.kcb_ini < c.kcb_mid <= c.kc_mid)
                 kcbs = [kcb_on_day(c, d) for d in range(c.season_length)]
@@ -160,7 +160,7 @@ class TestForecastAndCutoff(unittest.TestCase):
     def test_postpone_before_rain(self):
         no_fc = self.simulate(self.field, self.weather(999), None, auto=True, forecast="yok")
         first = self.first_irrigation(no_fc)
-        # aynı sezon, ama modelin sulayacağı günün ertesi günü 60 mm yağıyor
+        # same season, but 60 mm of rain falls the day after the day the model would irrigate
         wx = self.weather(first + 1)
         blind = self.simulate(self.field, wx, None, auto=True, forecast="yok")
         seeing = self.simulate(self.field, wx, None, auto=True, forecast="mukemmel")
@@ -196,14 +196,14 @@ class TestNdviKc(unittest.TestCase):
 
     def test_mapping(self):
         c = self.crop
-        self.assertAlmostEqual(self.m.ndvi_to_kcb(0.10, c), 0.15)          # çıplak toprak: Kc_min
-        self.assertAlmostEqual(self.m.ndvi_to_kcb(0.85, c), c.kcb_mid)     # tam örtü
+        self.assertAlmostEqual(self.m.ndvi_to_kcb(0.10, c), 0.15)          # bare soil: Kc_min
+        self.assertAlmostEqual(self.m.ndvi_to_kcb(0.85, c), c.kcb_mid)     # full cover
         half = (self.m.NDVI_SOIL + self.m.NDVI_FULL) / 2
         mid = self.m.ndvi_to_kcb(half, c)
-        # yarı örtüde Kcb, yaprak alanı etkisiyle doğrusal ortalamanın üstünde (Kd = fc^(1/(1+h)))
+        # at half cover Kcb is above the linear mean because of the leaf area effect (Kd = fc^(1/(1+h)))
         self.assertGreater(mid, (0.15 + c.kcb_mid) / 2)
         self.assertLess(mid, c.kcb_mid)
-        # sararan bitki: NDVI düştükçe Kcb düşer (ayrı bir "geç dönem" tabanı yok)
+        # yellowing plant: Kcb falls as NDVI falls (there is no separate "late stage" floor)
         self.assertLess(self.m.ndvi_to_kcb(0.3, c), self.m.ndvi_to_kcb(0.6, c))
 
     def test_cloud_dip_removed_but_hail_kept(self):
@@ -218,20 +218,20 @@ class TestNdviKc(unittest.TestCase):
         daily = self.m.interpolate_daily([(d0, 0.2), (d1, 0.6)], d0, d1)
         self.assertAlmostEqual(daily[date(2026, 5, 6)], 0.4)
         far = self.m.interpolate_daily([(d0, 0.2), (date(2026, 7, 1), 0.6)], d0, date(2026, 7, 1))
-        self.assertNotIn(date(2026, 6, 1), far)  # ortası iki gözlemden 20 günden uzak
+        self.assertNotIn(date(2026, 6, 1), far)  # its middle is more than 20 days from both observations
 
     def test_sparse_field_uses_less_water(self):
-        """Seyrek tarla (NDVI en fazla 0.5) tablodaki ideal tarladan az su tüketir."""
+        """A sparse field (NDVI at most 0.5) consumes less water than the table's ideal field."""
         from agro_engine.analysis.backtest import simulate
         wx = [(self.planting + timedelta(days=i), 5.0, 0.0) for i in range(130)]
-        # tablonun eğrisini izleyen (gelişme, olgunlaşma) ama yeşilliği zirvede 0.5'te kalan tarla
+        # a field that follows the table's curve (development, ripening) but whose greenness stays at 0.5 at the peak
         ndvi = lambda i: 0.15 + 0.35 * (kcb_on_day(self.crop, i) - 0.15) / (self.crop.kcb_mid - 0.15)
         obs = [(self.planting + timedelta(days=i), ndvi(i)) for i in range(0, 130, 5)]
         kc = self.m.kcb_series(obs, self.crop, self.planting, wx[-1][0])
         f = Field(self.crop, SOILS["tin"], self.planting)
         table = simulate(f, wx, None, auto=True, forecast="yok")
         sat = simulate(f, wx, None, auto=True, forecast="yok", kc_overrides=kc)
-        # bitkinin terlemesi belirgin azalır (buharlaşma ıslanma sıklığına bağlı; burada karşılaştırılmaz)
+        # the plant's transpiration falls markedly (evaporation depends on wetting frequency; not compared here)
         self.assertLess(sum(s.transpiration for s in sat.history), 0.95 * sum(s.transpiration for s in table.history))
         self.assertLess(sum(s.etc for s in sat.history), sum(s.etc for s in table.history))
         mid = [s for s in sat.history if 70 <= s.dap < 100]

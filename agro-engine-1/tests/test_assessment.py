@@ -1,4 +1,4 @@
-"""Bitki ve su değerlendirmesinin karar mantığı (yapay gözlemlerle)."""
+"""Decision logic of the crop and water assessment (with synthetic observations)."""
 import unittest
 from datetime import date, timedelta
 
@@ -8,7 +8,7 @@ from agro_engine.optical.series import Observation
 
 PLANTING = date(2026, 4, 20)
 CORN = CROPS["misir"]
-WHEAT = CROPS["bugday"]          # dikkat dönemi yok: genel karar mantığı burada sınanır
+WHEAT = CROPS["bugday"]          # no attention period: the general decision logic is tested here
 
 
 def obs(i, lai=3.0, cab=45.0, cw=0.018, ndvi=0.8, ndmi=0.4, ndyi=0.0, low=False):
@@ -24,7 +24,7 @@ def run(series, ks=None, crop=WHEAT, senescence=None):
 
 
 def healthy(days):
-    # stressiz referans: yeşillik ve NDMI birlikte hafifçe değişsin (doğru kurulabilsin)
+    # unstressed reference: let greenness and NDMI change slightly together (so that it can be fitted correctly)
     return [obs(i, ndvi=0.78 + 0.01 * (k % 3), ndmi=0.38 + 0.01 * (k % 3)) for k, i in enumerate(days)]
 
 
@@ -32,7 +32,7 @@ class TestCanopy(unittest.TestCase):
     def test_yellowing_vs_leaf_loss(self):
         base = healthy([60, 65, 70])
         r = run(base + [obs(75, cab=33.0)])
-        self.assertEqual(r[PLANTING + timedelta(days=75)].canopy, "sararma")      # yaprak var, klorofil düştü
+        self.assertEqual(r[PLANTING + timedelta(days=75)].canopy, "sararma")      # leaves present, chlorophyll fell
         r = run(base + [obs(75, lai=2.0, cab=44.0)])
         self.assertEqual(r[PLANTING + timedelta(days=75)].canopy, "yaprak_kaybi")
         r = run(base + [obs(75)])
@@ -53,8 +53,8 @@ class TestWater(unittest.TestCase):
         ks = {i: 0.7 for i in range(78, 90)}
         r = run(self.base + self.dry, ks)
         self.assertEqual(r[self.d80].water, "su_stresi")
-        self.assertEqual(r[self.d80].confidence, "orta")          # henüz tek gözlem
-        self.assertEqual(r[self.d85].confidence, "yuksek")        # iki ardışık gözlem
+        self.assertEqual(r[self.d80].confidence, "orta")          # only one observation so far
+        self.assertEqual(r[self.d85].confidence, "yuksek")        # two consecutive observations
 
     def test_satellite_dry_but_soil_ok_means_check_field(self):
         r = run(self.base + self.dry)

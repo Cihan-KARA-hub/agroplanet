@@ -1,9 +1,9 @@
 # agro-ui
 
-Tarla Takip web arayüzü: React 19 + TypeScript + Vite. Veriyi [agro-web](../agro-web) REST
-API'sinden alır.
+Tarla Takip web UI: React 19 + TypeScript + Vite. It gets its data from the [agro-web](../agro-web) REST
+API.
 
-## Çalıştırma
+## Running
 
 ```
 cd ..\agro-web
@@ -11,41 +11,41 @@ docker compose up -d
 .\mvnw spring-boot:run          # API: http://localhost:8080
 
 cd ..\agro-ui
-npm install                     # ilk seferde
-npm run dev                     # arayüz: http://localhost:5173
+npm install                     # first time only
+npm run dev                     # UI: http://localhost:5173
 ```
 
-Geliştirmede `/api` istekleri Vite tarafından 8080'e aktarılır (`vite.config.ts`), CORS gerekmez.
+In development, `/api` requests are forwarded by Vite to port 8080 (`vite.config.ts`); CORS is not needed.
 
-| Komut | |
+| Command | |
 | --- | --- |
-| `npm run dev` | geliştirme sunucusu |
-| `npm test` | birim ve bileşen testleri (Vitest) |
-| `npm run typecheck` | TypeScript kontrolü |
+| `npm run dev` | development server |
+| `npm test` | unit and component tests (Vitest) |
+| `npm run typecheck` | TypeScript check |
 | `npm run lint` | oxlint |
-| `npm run build` | üretim derlemesi (`dist/`) |
+| `npm run build` | production build (`dist/`) |
 
-## Ekranlar
+## Screens
 
-- **Giriş:** kullanıcı numarasıyla gir ya da yeni kullanıcı oluştur (GEÇİCİ: kimlik doğrulama yok).
-- **Tarlalarım:** uydu haritasında bütün tarlalar ve liste; tarlaya tıklayınca ayrıntı.
-- **Yeni tarla / düzenle:** haritada sınır çizme (Leaflet-Geoman), toprak ve sulama yöntemi.
-- **Tarla ayrıntısı:** sezonlar (aç, düzenle, kapat, sil), sezon başına sulamalar, saha olayları.
+- **Login:** sign in with a user number or create a new user (TEMPORARY: no authentication).
+- **My fields:** all fields on a satellite map and a list; click a field for details.
+- **New field / edit:** draw the boundary on the map (Leaflet-Geoman), soil and irrigation method.
+- **Field details:** seasons (open, edit, close, delete), irrigations per season, field events.
 
-## Kod yapısı
+## Code structure
 
 ```
 src/
-  api/          client.ts (fetch, X-User-Id, RFC 9457 hataları) · endpoints.ts · types.ts
-  auth/         oturumdaki kullanıcı (geçici)
-  hooks/        useResource (yükle / yeniden yükle) · useSubmit (form gönderimi)
-  components/   BaseMap (uydu/harita) · FieldsLayer · BoundaryEditor · ui (Card, ErrorBox, Select...)
-  features/     auth · fields · seasons · events (ekranlar ve bölümleri)
-  labels.ts     kodların Türkçe karşılıkları, tarih/sayı biçimi
+  api/          client.ts (fetch, X-User-Id, RFC 9457 errors) · endpoints.ts · types.ts
+  auth/         the user in the session (temporary)
+  hooks/        useResource (load / reload) · useSubmit (form submission)
+  components/   BaseMap (satellite/map) · FieldsLayer · BoundaryEditor · ui (Card, ErrorBox, Select...)
+  features/     auth · fields · seasons · events (screens and their sections)
+  labels.ts     Turkish equivalents of the codes, date/number formatting
   geo.ts · forms.ts
 ```
 
-- Bileşenler `fetch` bilmez; yalnızca `api/endpoints.ts`'i kullanır.
-- Sunucu kodları (`kumlu_tin`, `aycicegi`) değişmez; ekranda `labels.ts` ile Türkçe gösterilir.
-- Haritalar: uydu Esri World Imagery, sokak OpenStreetMap. Ürün satılmadan önce karo kullanım
-  koşulları gözden geçirilmeli.
+- Components do not know `fetch`; they only use `api/endpoints.ts`.
+- Server codes (`kumlu_tin`, `aycicegi`) do not change; they are shown in Turkish on screen through `labels.ts`.
+- Maps: Esri World Imagery for satellite, OpenStreetMap for streets. The tile usage terms must be
+  reviewed before the product is sold.

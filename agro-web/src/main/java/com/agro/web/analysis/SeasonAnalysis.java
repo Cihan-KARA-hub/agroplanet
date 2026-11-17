@@ -8,8 +8,8 @@ import java.util.Map;
 import com.agro.web.season.SeasonDtos.SeasonResponse;
 
 /**
- * Bir sezonun analiz sonuçları (agro-engine worker'ının engine şemasına yazdıkları).
- * Worker henüz işlemediyse listeler boş, {@code summary} ve {@code lastRun} null olur.
+ * The analysis results of a season (what the agro-engine worker wrote to the engine schema).
+ * If the worker has not processed it yet, the lists are empty and {@code summary} and {@code lastRun} are null.
  */
 public record SeasonAnalysis(
         SeasonResponse season,
@@ -28,7 +28,7 @@ public record SeasonAnalysis(
         List<Image> images,
         LastRun lastRun) {
 
-    /** Grafiklerin kapsadığı aralık: ekimden 30 gün önce – sezon sonundan 20 gün sonra. */
+    /** The range the charts cover: from 30 days before sowing to 20 days after the end of the season. */
     public record Window(LocalDate from, LocalDate to) {
     }
 
@@ -43,9 +43,9 @@ public record SeasonAnalysis(
     }
 
     /**
-     * Uydu gözlemi; bulutlu ya da puslu günde indeksler null. ESA biyofiziksel değerleri: lai (m²/m²),
-     * cab yaprak klorofili (µg/cm² yaprak), cw yaprak suyu (g/cm² yaprak), ccc/cwc kanopi toplamları;
-     * ek bantlar olmayan eski günlerde null. bioLowConfidence: piksellerin çoğu modelin tanım alanı dışında.
+     * Satellite observation; on a cloudy or hazy day the indices are null. ESA biophysical values: lai (m²/m²),
+     * cab leaf chlorophyll (µg/cm² leaf), cw leaf water (g/cm² leaf), ccc/cwc canopy totals;
+     * null for old days without extra bands. bioLowConfidence: most pixels are outside the model's domain.
      */
     public record OpticalPoint(LocalDate day, float validFrac, Float ndvi, Float ndviP10, Float ndviP90,
                                Float ndre, Float ndmi, boolean hazy, String note, Float lai, Float laiP10,
@@ -54,8 +54,8 @@ public record SeasonAnalysis(
     }
 
     /**
-     * Bir net uydu gününün bitki ve su değerlendirmesi. canopy: normal | sararma | yaprak_kaybi;
-     * water: normal | su_stresi | kontrol | model_kuru; skipped: değerlendirilmediyse sebebi.
+     * The crop and water assessment of a clear satellite day. canopy: normal | sararma | yaprak_kaybi;
+     * water: normal | su_stresi | kontrol | model_kuru; skipped: the reason if it was not assessed.
      */
     public record Assessment(LocalDate day, String canopy, String water, String confidence, String skipped,
                              Map<String, Object> details) {
@@ -65,10 +65,10 @@ public record SeasonAnalysis(
     }
 
     /**
-     * FAO-56 su dengesinin bir günü (çift katsayılı yöntem). dr: kök bölgesindeki su açığı, taw: kökün
-     * ulaştığı toprağın tutabildiği kullanılabilir su, raw: bitkinin zorlanmadan çekebildiği kısmı,
-     * ks &lt; 1: su stresi. kc = kcb (bitkinin terlemesi) + ke (topraktan buharlaşma); evapMm = ke · ET0.
-     * kcb, ke, evapMm, inSeason çift katsayıdan önceki kayıtlarda null.
+     * One day of the FAO-56 water balance (dual coefficient method). dr: the water deficit in the root zone, taw: the available water
+     * the soil the roots reach can hold, raw: the part the plant can draw without difficulty,
+     * ks &lt; 1: water stress. kc = kcb (plant transpiration) + ke (evaporation from the soil); evapMm = ke · ET0.
+     * kcb, ke, evapMm, inSeason are null in records from before the dual coefficient method.
      */
     public record WaterBalanceDay(LocalDate day, int dap, float kc, String kcSource, float zrM, float et0Mm,
                                   float etcMm, float etcAdjMm, float pEffMm, float irrigationMm, float dpMm,
@@ -76,27 +76,27 @@ public record SeasonAnalysis(
                                   Float evapMm, Boolean inSeason) {
     }
 
-    /** Gözlenen günlük hava (worker'ın arşivden aldığı). Sıcaklıklar eski kayıtlarda boş olabilir. */
+    /** Observed daily weather (what the worker took from the archive). Temperatures may be empty in old records. */
     public record WeatherDay(LocalDate day, Float tminC, Float tmaxC, float precipMm, float et0Mm) {
     }
 
-    /** Tarlanın en son alınan tahmini; worker hiç tahmin almadıysa null. */
+    /** The field's latest forecast received; null if the worker never received a forecast. */
     public record Forecast(LocalDate issuedOn, List<WeatherDay> days) {
     }
 
-    /** Modelin tespiti: NDVI düşüşü (subtype = düşüş türü) ya da radar ıslanması (yağmur / sulama adayı). */
+    /** The model's detection: an NDVI drop (subtype = drop type) or radar wetting (rain / irrigation candidate). */
     public record Detection(String kind, String subtype, LocalDate dayFrom, LocalDate dayTo, Float magnitude,
                             Boolean patchy) {
     }
 
-    /** Hastalık başına günlük risk: yalnızca orta ve yüksek günler (düşük günler gönderilmez). */
+    /** Daily risk per disease: only medium and high days (low days are not sent). */
     public record DiseaseRisk(String disease, List<RiskDay> days) {
     }
 
     public record RiskDay(LocalDate day, String level) {
     }
 
-    /** Haritada tarlanın üstüne konan görüntü. bounds: [[güney, batı], [kuzey, doğu]]. */
+    /** The image placed on top of the field on the map. bounds: [[south, west], [north, east]]. */
     public record Image(long id, LocalDate day, String kind, String url, double[][] bounds) {
     }
 

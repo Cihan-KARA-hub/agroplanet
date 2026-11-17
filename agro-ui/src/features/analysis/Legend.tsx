@@ -1,4 +1,4 @@
-/** Harita renk ölçeği: soldan sağa düşükten yükseğe. */
+/** Map colour scale: low to high from left to right. */
 export function Legend({ gradient, min, max }: { gradient: string; min: string; max: string }) {
   return (
     <div className="legend">

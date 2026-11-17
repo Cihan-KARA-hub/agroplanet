@@ -1,11 +1,11 @@
-"""Sulama kararı: canlı öneri ve geriye dönük test aynı kuralı kullanır.
+"""Irrigation decision: the live recommendation and the retrospective test use the same rule.
 
-Kurallar (sırayla):
-  1. Ürün sezonu dışındaysa ya da sulama kesme gününü geçtiyse sulama yok.
-  2. Kök bölgesindeki tükenme kolay alınabilir suyu (RAW) aşmadıysa sulama yok.
-  3. Önümüzdeki `horizon_days` gün içinde beklenen etkili yağış, kapatılması
-     gereken açığın en az `rain_cover_frac` kadarıysa sulama ertelenir.
-  4. Aksi halde kök bölgesini tarla kapasitesine getirecek net su verilir.
+Rules (in order):
+  1. No irrigation if it is outside the crop season or past the irrigation cut-off day.
+  2. No irrigation if the depletion in the root zone has not exceeded the readily available water (RAW).
+  3. If the effective rain expected within the next `horizon_days` days covers at least
+     `rain_cover_frac` of the deficit that needs to be closed, irrigation is postponed.
+  4. Otherwise the net water that brings the root zone to field capacity is applied.
 """
 from __future__ import annotations
 
@@ -25,15 +25,15 @@ class Decision:
 
 
 def effective_rain(precip: float, et0: float) -> float:
-    """Su dengesiyle aynı eşik: ET0'ın %20'sinden az yağış etkisiz."""
+    """The same threshold as the water balance: rain below 20% of ET0 is ineffective."""
     return precip if precip >= EFFECTIVE_RAIN_FRAC * et0 else 0.0
 
 
 def decide(state: DayState, crop: Crop, forecast: list[tuple[float, float]] | None,
            horizon_days: int = HORIZON_DAYS,
            rain_cover_frac: float = RAIN_COVER_FRAC) -> Decision:
-    """`state`: günün sonundaki durum. `forecast`: ertesi günden itibaren
-    (yağış, ET0) çiftleri; None ise tahmin kullanılmaz."""
+    """`state`: the state at the end of the day. `forecast`: (rain, ET0) pairs
+    from the next day on; if None, no forecast is used."""
     if not state.in_season:
         return Decision(False, 0.0, "sezon_disi")
     if state.dap > crop.irrigation_cutoff_dap:

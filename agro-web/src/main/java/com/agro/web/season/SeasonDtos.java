@@ -40,8 +40,8 @@ public final class SeasonDtos {
     }
 
     /**
-     * Tam güncelleme (PUT): ürün dışındaki bütün alanlar gönderilen değerle değişir.
-     * Ürün değişmez; yanlış ürün girildiyse sezon silinip yeniden açılır.
+     * Full update (PUT): all fields except the crop change to the values sent.
+     * The crop does not change; if the wrong crop was entered, the season is deleted and reopened.
      */
     public record UpdateSeasonRequest(
             @NotNull LocalDate plantingDate,

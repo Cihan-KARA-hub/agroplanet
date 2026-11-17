@@ -7,7 +7,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
 
 import jakarta.persistence.Converter;
 
-/** Desteklenen ürünler. Kodlar agro-engine'deki CROPS anahtarlarıyla aynı. */
+/** Supported crops. The codes are the same as the CROPS keys in agro-engine. */
 public enum Crop implements CodedEnum {
     SUNFLOWER("aycicegi"), MAIZE("misir"), ONION("sogan"), WHEAT("bugday"), BARLEY("arpa"), CANOLA("kanola");
 

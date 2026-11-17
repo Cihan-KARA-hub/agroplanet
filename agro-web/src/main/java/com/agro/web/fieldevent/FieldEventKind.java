@@ -7,7 +7,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
 
 import jakarta.persistence.Converter;
 
-/** Sahada görülen ya da yapılan şeyler. Modelin tespitleriyle karşılaştırılan "gerçek" bunlardır. */
+/** Things seen or done in the field. This is the "ground truth" compared against the model's detections. */
 public enum FieldEventKind implements CodedEnum {
     HAIL("dolu"), FROST("don"), FLOOD("sel"), DROUGHT("kuraklik"), DISEASE("hastalik"), PEST("zararli"),
     SPRAYING("ilaclama"), FERTILIZING("gubreleme"), SOWING("ekim"), HARVEST("hasat"), TILLAGE("surum"),

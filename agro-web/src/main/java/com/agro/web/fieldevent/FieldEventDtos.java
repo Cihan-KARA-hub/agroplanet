@@ -14,8 +14,8 @@ public final class FieldEventDtos {
     }
 
     /**
-     * Oluşturma ve tam güncelleme (PUT) için aynı gövde. {@code seasonId} boşsa olay,
-     * o tarihi kapsayan sezona kendiliğinden bağlanır (varsa).
+     * The same body for creation and full update (PUT). If {@code seasonId} is empty the event is
+     * automatically attached to the season covering that date (if any).
      */
     public record FieldEventRequest(
             @NotNull FieldEventKind kind,

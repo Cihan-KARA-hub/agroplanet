@@ -6,9 +6,9 @@ import com.agro.web.common.security.CurrentUser;
 import org.springframework.stereotype.Component;
 
 /**
- * Sahiplik kontrolünün tek yeri: tarlayı yalnızca sahibi görebilir. Başka kullanıcının
- * tarlası "bulunamadı" döner (varlığı sızdırılmaz). Sezon, sulama ve olay servisleri de
- * erişimi buradan doğrular.
+ * The single place for ownership checks: only the owner can see a field. Another user's
+ * field returns "not found" (its existence is not leaked). The season, irrigation and event services also
+ * verify access from here.
  */
 @Component
 public class FieldAccess {

@@ -14,7 +14,7 @@ public final class IrrigationDtos {
     private IrrigationDtos() {
     }
 
-    /** Oluşturma ve tam güncelleme (PUT) için aynı gövde. */
+    /** The same body for creation and full update (PUT). */
     public record IrrigationRequest(
             @NotNull LocalDate day,
             @NotNull @Positive @DecimalMax("500") Float grossMm,

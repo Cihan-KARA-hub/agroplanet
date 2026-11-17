@@ -1,4 +1,4 @@
-"""Worker'ın işlediği tarla ve sezonlar (app şemasından okunan hâliyle)."""
+"""The fields and seasons the worker processes (as read from the app schema)."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -7,12 +7,12 @@ from datetime import date, timedelta
 from ..core.crops import CROPS, Crop
 from ..field.geometry import FieldGeom
 
-#: Sezon penceresi: ekimden önce çıplak toprağı, hasattan sonra anızı da görmek için pay.
+#: Season window: margin to also see bare soil before sowing and stubble after harvest.
 SEASON_PAD_BEFORE = timedelta(days=30)
 SEASON_PAD_AFTER = timedelta(days=20)
-#: Girilen sezon uzunluğunun ürünün tablo uzunluğuna oranı bu aralıkta değilse tarihler şüphelidir.
+#: If the ratio of the entered season length to the crop's table length is not in this range, the dates are suspect.
 SEASON_LENGTH_RANGE = (0.6, 1.5)
-#: Sezonu olmayan tarlada geriye ne kadar bakılır.
+#: How far back to look for a field with no season.
 DEFAULT_LOOKBACK = timedelta(days=365)
 
 
@@ -35,8 +35,8 @@ class SeasonTarget:
 
     @property
     def crop(self) -> Crop:
-        """Ürün parametreleri. Evre uzunlukları: girilmişse onlar, hasat ya da beklenen bitiş
-        biliniyorsa tablo bu sezona ölçeklenir, ikisi de yoksa tablo olduğu gibi."""
+        """Crop parameters. Stage lengths: if entered, those; if the harvest or expected end
+        is known, the table is scaled to this season; if neither, the table as it is."""
         c = CROPS[self.crop_code]
         if self.stage_days:
             return c.with_stages(*self.stage_days)
@@ -52,8 +52,8 @@ class SeasonTarget:
 
     @property
     def length_plausible(self) -> bool:
-        """Girilen sezon uzunluğu ürün için akla yatkın mı? Değilse (ör. ekim yılı yanlış girilmiş)
-        evreler tarihe uydurulmaz: tek bir yanlış tarih bütün su dengesini sessizce bozmasın."""
+        """Is the entered season length plausible for the crop? If not (e.g. the sowing year was entered wrongly)
+        the stages are not fitted to the dates: so that a single wrong date does not silently corrupt the whole water balance."""
         n = self.length_days
         if n is None:
             return True
@@ -71,7 +71,7 @@ class SeasonTarget:
 
     @property
     def end(self) -> date:
-        """Sezonun son günü: hasat, yoksa beklenen bitiş, yoksa ürünün sezon uzunluğu."""
+        """The last day of the season: harvest, otherwise the expected end, otherwise the crop's season length."""
         if self.harvest:
             return self.harvest
         if self.expected_end:
@@ -99,7 +99,7 @@ class FieldTarget:
     seasons: list[SeasonTarget] = field(default_factory=list)
 
     def window(self, today: date) -> tuple[date, date]:
-        """Bütün sezonları kapsayan tarih aralığı (uydu ve hava bir kez çekilir)."""
+        """The date range covering all seasons (satellite and weather are fetched once)."""
         if not self.seasons:
             return today - DEFAULT_LOOKBACK, today
         windows = [s.window(today) for s in self.seasons]

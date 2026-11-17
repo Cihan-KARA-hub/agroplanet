@@ -13,8 +13,8 @@ interface Props {
 }
 
 /**
- * Toprak su deposu: yüzde doluluk (tek eksen) ve stres sınırı. Çizgi kırmızı alana indiğinde
- * bitki susuzluk çeker. Toprağa giren su (yağış, sulama) ayrı bir şeritte, aynı zaman ekseninde.
+ * Soil water store: percentage full (single axis) and the stress limit. When the line goes into the red zone
+ * the plant suffers from thirst. Water entering the soil (rain, irrigation) is in a separate strip, on the same time axis.
  */
 export function SoilWaterChart({ days, window, selectedDay, onSelectDay }: Props) {
   const c = useChartColors()
@@ -47,7 +47,7 @@ export function SoilWaterChart({ days, window, selectedDay, onSelectDay }: Props
   )
 }
 
-/** Toprağa giren su: yağış ve sulama, mm. Depo grafiğinin hemen altında, aynı zaman ekseninde. */
+/** Water entering the soil: rain and irrigation, mm. Right under the store chart, on the same time axis. */
 export function WaterInStrip({ days, window, selectedDay, onSelectDay, rainKey = 'pEffMm' }:
   Props & { rainKey?: 'pEffMm' }) {
   const c = useChartColors()

@@ -7,8 +7,8 @@ import { chartMargin, markerLabel, timeAxis, tooltipStyle, useChartColors, value
 const WET_LABEL: Record<string, string> = { yagmur: 'yağmur', sulama: 'sulama', sulama_adayi: 'sulama?', islanma: 'ıslanma' }
 
 /**
- * Radar: toprak yüzeyinin o mevsimdeki normaline göre ne kadar ıslak olduğu (dB). Uydunun
- * farklı geçişleri (yörüngeler) kendi normallerine göre hesaplanıp tek çizgide birleştirilir.
+ * Radar: how wet the soil surface is relative to its normal for that season (dB). The satellite's
+ * different passes (orbits) are computed against their own normals and combined into a single line.
  */
 export function RadarChart({ radar, detections, window }:
   { radar: SeasonAnalysis['radar']; detections: Detection[]; window: { from: string; to: string } }) {

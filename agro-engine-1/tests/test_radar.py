@@ -1,4 +1,4 @@
-"""Radar betiği testi: sahte Sentinel-1 RTC dosyalarıyla, ağ gerektirmez."""
+"""Radar script test: with fake Sentinel-1 RTC files, no network needed."""
 import os
 import sys
 import tempfile
@@ -36,14 +36,14 @@ class TestRadar(unittest.TestCase):
         tf = from_origin(x0, y0, 10, 10)
         inv = Transformer.from_crs(EPSG, 4326, always_xy=True).transform
         rng = np.random.default_rng(1)
-        cls.wet_days = {date(2026, 6, 12), date(2026, 7, 6)}   # 12 Haz yağmur, 6 Tem sulama (geçiş günleri)
+        cls.wet_days = {date(2026, 6, 12), date(2026, 7, 6)}   # 12 June rain, 6 July irrigation (pass days)
         cls.items = []
         d0 = date(2026, 5, 1)
         for k in range(0, 100, 3):
             d = d0 + timedelta(days=k)
             orbit, base = (("des", 7), -13.0) if (k // 3) % 2 == 0 else (("asc", 160), -11.0)
             db = base + (3.0 if d in cls.wet_days else 0.0)
-            # benek gürültüsü: üstel dağılımlı güç
+            # speckle noise: exponentially distributed power
             vv = (10 ** (db / 10)) * rng.exponential(1.0, (n, n))
             vh = (10 ** ((db - 7) / 10)) * rng.exponential(1.0, (n, n))
             assets = {}
@@ -70,7 +70,7 @@ class TestRadar(unittest.TestCase):
         json.dump({"type": "Feature", "geometry": {"type": "Polygon",
                    "coordinates": [[list(c) for c in corners] + [list(corners[0])]]}}, open(cls.geojson, "w"))
         radar_stac.search_items = lambda bbox, s, e: cls.items
-        def load_rain(lat, lon, s, e):   # Open-Meteo gibi her gün; yalnızca 11-12 Haziran yağışlı
+        def load_rain(lat, lon, s, e):   # every day like Open-Meteo; only 11-12 June had rain
             days = {s + timedelta(days=i): 0.0 for i in range((e - s).days + 1)}
             days.update({date(2026, 6, 11): 18.0, date(2026, 6, 12): 6.0})
             return days
@@ -94,14 +94,14 @@ class TestRadar(unittest.TestCase):
         self.assertIn("2026-06-12", out)
         self.assertIn("yağmur", out)
         self.assertIn("2026-07-06  des7", out)
-        self.assertIn("→ sulama,", out)            # 6 Temmuz kayıtlı sulama: "aday" değil
+        self.assertIn("→ sulama,", out)            # 6 July recorded irrigation: not a "candidate"
         self.assertIn("2026-07-06: görüldü", out)
-        self.assertIn("2026-07-20: görülmedi", out)   # o gün ıslanma yok (yanlış kayıt)
+        self.assertIn("2026-07-20: görülmedi", out)   # no wetting that day (wrong record)
         with open("r.csv", encoding="utf-8") as f:
             rows = list(csv.DictReader(f))
         self.assertEqual(len({r["yorunge"] for r in rows}), 2)
         events = out.split("Islanma olayları")[1].split("Bilinen")[0]
-        self.assertEqual(events.count(" dB  → "), 2)   # yalnızca iki gerçek ıslanma, yanlış alarm yok
+        self.assertEqual(events.count(" dB  → "), 2)   # only two real wettings, no false alarm
         self.assertTrue(os.path.exists("r.png"))
 
     def test_orbit_offset_removed(self):

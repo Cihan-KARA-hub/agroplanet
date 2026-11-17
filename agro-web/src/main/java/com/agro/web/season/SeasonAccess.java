@@ -5,7 +5,7 @@ import com.agro.web.field.FieldAccess;
 
 import org.springframework.stereotype.Component;
 
-/** Sezona erişim: sezon, kullanıcının sahip olduğu bir tarlaya ait olmalı. */
+/** Access to a season: the season must belong to a field the user owns. */
 @Component
 public class SeasonAccess {
 
@@ -22,7 +22,7 @@ public class SeasonAccess {
         try {
             fieldAccess.requireOwned(s.getFieldId());
         } catch (NotFoundException e) {
-            throw new NotFoundException("Sezon", seasonId);   // başkasının sezonu: var olduğu sızmasın
+            throw new NotFoundException("Sezon", seasonId);   // someone else's season: its existence must not leak
         }
         return s;
     }
